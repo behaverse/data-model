@@ -26,8 +26,6 @@ pins:
     version: v26.0811
   event:
     version: v26.0811
-  studyflow:
-    version: v26.0803
   timeseries:
     version: v26.0810
     aliases: ["/spec/timeseries.html"]

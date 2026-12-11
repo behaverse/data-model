@@ -130,10 +130,6 @@ website:
         - section: "Study artifacts"
           contents:
             - spec/studyflows.qmd
-            - section: "Studyflow schema"
-              contents:
-                - spec/studyflow/index.qmd
-                - auto: spec/studyflow/*.qmd
             - spec/instructions.qmd
             - spec/questionnaires.qmd
         - text: "Extensions"
