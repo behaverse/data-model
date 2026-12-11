@@ -204,7 +204,7 @@ def _note_plain(note: object) -> str:
 # order list of {"value": ..., "description"?: ...} — always together with `values_exhaustive`.
 # The presence of `values` is the signal, never `type`: three trial fields carrying values are
 # type "string", and two "enum" fields carry no values at all.
-_INLINE_VALUES_MAX = 140  # chars; e.g. studyflow's 22-value behaverseTask defers to the section
+_INLINE_VALUES_MAX = 140  # chars; a longer value set defers to the section
 
 
 def _values_label(f: dict) -> str:
