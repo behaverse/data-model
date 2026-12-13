@@ -30,6 +30,6 @@ pins:
     version: v26.0810
     aliases: ["/spec/timeseries.html"]
   agents:
-    version: v26.0804
+    version: v26.1212
   devices:
-    version: v26.0810
+    version: v26.1213
