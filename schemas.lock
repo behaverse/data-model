@@ -23,7 +23,7 @@ vocabulary:
 # `aliases` (optional): pre-generation URLs the generated index page must keep alive.
 pins:
   trial:
-    version: v26.1213
+    version: v26.1214
   event:
     version: v26.0811
   timeseries:
