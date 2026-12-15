@@ -25,7 +25,7 @@ pins:
   trial:
     version: v26.1215
   event:
-    version: v26.0811
+    version: v26.1215
   timeseries:
     version: v26.0810
     aliases: ["/spec/timeseries.html"]
