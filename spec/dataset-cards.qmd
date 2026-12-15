@@ -10,7 +10,7 @@ Dataset card
 : A structured metadata about the dataset. It is generally defined in the frontmatter part of `README.md` file (see [folder structure](/spec/conventions/folder-structure.html)) and provides information about its creator, license, and other relevant information.
 
 Codebook
-: Part of the dataset card that provides information about the variables in the data (such as their names, types, and descriptions). It also provides information about the values that each variable can take on and any missing data that may exist in the dataset. The codebook is an essential component of the dataset, as it provides semantics that help researchers interpret the data.
+: Part of the dataset card that provides information about the variables in the data (such as their names, types, and descriptions). It also provides information about the values that each variable can take on and any missing data that may exist in the dataset. The codebook is an essential component of the dataset, as it provides semantics that help researchers interpret the data. It describes every custom column of the dataset—its table, name, description, and datatype (see [Custom columns](/spec/extensions/index.qmd#custom-columns)).
 
 Here is an example `README.md` file with a *dataset card* (in the front matter), a *codebook* (in the front matter), and *human-readable description* (in markdown):
 
@@ -27,23 +27,28 @@ creator:
   - name: "Jane Two Doe"
     orcid: "0000-0000-0000-0001"
 license: "CC BY-SA 4.0"
+activity:
+  - name: "Horizon task"
+    instrument_id: "horizon"
+    engine:
+      - name: "example-task-program"
+        version: "1.4.0"
+        url: "https://example.com/software/example-task-program"
+source_data:
+  - name: "Example dataset, original recordings"
+    url: "https://example.com/dataset-original"
+    converter:
+      - name: "example-converter"
+        version: "0.3.1"
+        url: "https://example.com/software/example-converter"
 codebook:
   tables:
     - name: response
       tableSchema:
         columns:
-          - name: "age"
-            description: "The age group of the agent"
-            datatype:
-              base: "string"
-              format: "18-25|26-35|36-45|46-55|56-"
-            null: "NA"
-            notes:
-              - "18-25: between 18 and 25 years old (inclusive)"
-              - "26-35: between 26 and 35 years old (inclusive)"
-              - "36-45: between 36 and 45 years old (inclusive)"
-              - "46-55: between 46 and 55 years old (inclusive)"
-              - "56-: 56 years old (inclusive) or older"
+          - name: "custom_horizon"
+            description: "The number of choices left in the game when the choice was made"
+            datatype: "integer"
 ---
 
 # Example Dataset
@@ -83,6 +88,16 @@ This dataset is licensed under [CC BY-SA 4.0](https://creativecommons.org/licens
 | measurementMethod | DefinedTerm, URL, Text | The type of method used to collect the data (e.g., "questionnaire", "computerize test", "video game".) |
 | measurementTechnique | DefinedTerm, URL, Text | The instrument(s) used to collect the data (e.g., "Beck Depression Inventory") |
 | variableMeasured | Property, PropertyValue, Text | Describes the type of construct being measured (e.g., "depression"), not the columns/variables in the dataset (e.g., "dep_q1"). |
+
+## Activities and source data
+
+The card has more fields than the tables above list; the full reference is published with the [dataset schema](https://behaverse.org/schemas/dataset/). Two of them describe how the data were produced:
+
+`activity`
+: The activities of the dataset. Each entry names an activity and, among other fields, the instrument it was recorded with (`instrument_id`, as the trial tables write it) and the programs that presented and recorded it (`engine`, each with `name`, `version`, and `url`, as `engine_name` and `engine_version` in the [run log](/spec/trial/studyflow-log.qmd) (`studyflow_log.csv`) write them).
+
+`source_data`
+: For a dataset converted from other data: each entry names one source (`name`, `url`, `doi`, `version`, `description`) and the programs that converted it into this dataset (`converter`, each with `name`, `version`, `url`, and `description`).
 
 ## Derived datasets
 
