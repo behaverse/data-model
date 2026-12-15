@@ -11,10 +11,10 @@ aliases:
 
 BDM datasets can be extended beyond cognitive tests and questionnaires to describe additional types of data and use cases. An extension is written the same way as the rest of BDM: as a schema in the [behaverse/schemas](https://behaverse.org/schemas) repository, authored in [LinkML](https://linkml.io/) and published as JSON Schema together with generated field definitions. Extensions therefore inherit the same vocabulary, conventions, and validation as the core model, and the tools that read BDM datasets can read them without special cases.
 
-The following extensions are planned. None is specified yet; each will get its own page here once its specification is written.
+The following extensions are planned. None is specified yet; each will get its own page here once its specification is written. Custom columns, which a *Custom tests* extension adds to the trial tables and which any dataset may add to the agents and devices tables too, are specified below in [Custom columns](#custom-columns).
 
 Custom tests
-: Custom tasks to assess specific cognitive functions, beyond the standard cognitive tests BDM supports. A custom test extension covers: custom schemas for new event types; additional task-specific columns in the trial tables (marked with a dedicated prefix); extra data types or tables described in the codebook and partitioned by agent/session/activity; and task-specific derived models.
+: Custom tasks to assess specific cognitive functions, beyond the standard cognitive tests BDM supports. A custom test extension covers: custom schemas for new event types; additional task-specific columns in the trial tables (named with the prefix `custom_`; see [Custom columns](#custom-columns) below); extra data types or tables described in the codebook and partitioned by agent/session/activity; and task-specific derived models.
 
 Video games
 : When agents play video games as part of the experiment—richer interaction streams, game state, and telemetry than standard cognitive tests produce.
@@ -27,3 +27,9 @@ Task EEG
 
 Resting state
 : When agents are not performing a task. Resting-state data is typically used to study the intrinsic activity of the brain. Its data layer is likewise the [timeseries schema](https://behaverse.org/schemas/timeseries)—a payload file plus its sidecar metadata, recorded without accompanying trial tables.
+
+## Custom columns {#custom-columns}
+
+A dataset may add columns that BDM does not define to any table of the trial, agents, and devices schemas. Each such column is named `custom_` followed by a name that follows BDM's [naming conventions](/spec/conventions/naming.qmd), so that the whole name matches `^custom_[a-z][a-z0-9_]*$` (e.g., `custom_horizon`, `custom_coins`), and is described in the codebook of the [dataset card](/spec/dataset-cards.qmd): its table, name, description, and datatype. BDM never defines a column whose name starts with `custom_`, and the schemas refuse any other column they do not define, so a misspelled BDM column is still an error. Within a dataset, one name has one meaning, whichever instrument writes it.
+
+A custom column is for a value BDM has no place for. It does not stand in for a BDM column, nor for the tables that hold hidden task parameters (`TrialParameter`, `TaskParameter`) and derived measures (`TrialMeasure`, `Score`).
