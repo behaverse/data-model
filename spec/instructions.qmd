@@ -6,28 +6,305 @@ aliases:
   - /explanations/instructions.html
 ---
 
-Instructions are messages that guide participants through the study. They determine to a large extent participants' behavior.
+Instructions are the messages that are presented to agents to tell them how to complete tasks and guide them through a study (e.g., what the task is, how to respond, how long it takes). Because they determine the agents' behavior to a large extent, to understand their behavior it is necessary to exactly know what instructions they were presented, how and when. These instructions are also needed by computational models that aim to perform the task like human agents. This document describes the two kinds of instructions BDM distinguishes, and how and where they are encoded and recorded.
 
-::: {.callout-note appearance="simple" icon="false"}
-**See also**
 
-- [Questionnaires](/spec/questionnaires.html): a related structure for presenting items to participants.
+## The structure and encoding of instructions
+
+
+### Two kinds of instructions
+
+BDM distinguishes two kinds of instructions:
+
+**Study-level instructions** address the study as a whole. For example, they may welcome an agent to the study, tell them how long it will take overall, or how they can contact the experimenter. In BDM, a study-level instruction is an activity of its own. [Studyflow](/spec/studyflows.qmd) can present such instructions using the `Instruction` element, whose `content` property holds the messages, written in Markdown.
+
+**Activity-level instructions** are given inside another activity, such as a cognitive test or a questionnaire. Examples are "Enter the first response that comes to your mind" or "Track the moving diamonds". They belong to the instrument that presents them.
+
+
+### Messages, roles, and screens
+
+A **message** communicates some information to the agent, such as saying what will appear, how to answer, or that a block of trials is over. An image, a video, or an audio clip presented to the agent is a message too, and a sentence that describes what is seen or heard stands in for its text. A **screen** is what the display shows at a given moment, until the agent or the program moves on to the next display. A screen may display multiple messages at once. The [Event data](/spec/event/index.qmd) (i.e., BDM's record of every event in a run, one execution of an activity by one agent) records each screen as a `bdm:Screen`.
+
+Every message has at least one **message role**, which states what the message is for. BDM distinguishes 26 roles, in four groups (see the tables below). For consistency and measurement purposes, our tasks generally present only one message per screen, and the messages follow a specific role order (which is also the order we list the roles below). The groups follow the course of an activity: a message that opens it, the messages presented before the trials, the messages that close a block of trials (a tutorial, practice, or test block), and a message that closes the activity. Below we describe each role and provide an example message for each.
+
+**Opening the activity**
+
+| Role | Description | Example |
+|---|---|---|
+| `progression` | informs the agent where they stand in a series of activities. It may for instance say how many parts there are, which part comes next, and how long it will take. | "This test has 3 parts and should take about 36 minutes to complete. Press OK to start part 1/3." |
+
+**Before the trials**
+
+| Role | Description | Example |
+|---|---|---|
+| `introduction` | opens the task's instructions and provides some general, contextual information (rather than explaining specific elements of the task at hand). | "The next part of the test will be very similar to what you just experienced." |
+| `lore` | frames the task in a fictitious, imaginary environment. For consistent storytelling, multiple `lore` messages may appear throughout the instructions. | "You are a musician in a fantasy land." |
+| `job` | says what the agent is asked to do, in one short sentence. The same sentence serves as the task's title. | "Track the moving diamonds." |
+| `trial_start_condition` | names an action the agent must perform before a trial proceeds, such as grabbing or holding an object. The trial is on hold until the agent performs it. | "You will see a dark circle at the bottom of the screen. Grab it by clicking on it and keeping the mouse button pressed without moving." |
+| `stimulus` | says what the agent will see or hear in a trial, where, and in what order. | "You will see white dots on the screen. Some contain a diamond, and some are empty. You will briefly be shown where the diamonds are hidden before all dots start moving across the screen." |
+| `generative_model` | states a rule behind what the agent sees or obtains in the task, which the agent needs to know or learn. | "A diamond is never hidden in the same box twice and once a diamond has been found in each box, a new trial starts." |
+| `your_job` | says what the agent must do with the stimuli on each trial, in greater detail than the `job` message, typically referring to elements explained earlier (e.g., `stimulus`). | "Your job is to keep track of where all the diamonds are." |
+| `response` | informs the agent how to respond on a given trial, including how to concretely input their responses and which input gives which response (e.g., a reminder of the keys, shown during a trial). | "After all the dots have stopped moving, you will be asked to select all the dots that contain a diamond by clicking on them." |
+| `outcome` | says what happens in the task after a response (or response time out). These concern changes in the state of the task—they are not about the rewards given to the agent (e.g., coins), nor are they messages to directly inform the agent about their performance (e.g., correct vs incorrect feedback). These distinctions are not always trivial because in some instances outcomes may also provide information about performance and may be rewarding. | "After you choose a carpet, you will jump on it and fly away." |
+| `example` | illustrates what another message states in more general terms. Instructions may show multiple examples, and these may cover different aspects of the task. | "For example, if the card shows two symbols and the word says "symbol", click on the button that displays the same symbol as the card even if the number of symbols on the card and the button are different." |
+| `purpose` | says what the coming block of trials is for. | "Let’s do a few practice trials to warm up." |
+| `objective` | says what the agent should aim for, such as speed, accuracy, or a balance of the two. | "Respond as fast as you can without making too many errors." |
+| `constraint` | states a rule the agent must follow while doing the task. | "Keep your eyes focused on the screen center when there is a +." |
+| `adaptation` | informs the agent how the parameters of the task adjust to their performance. | "The circle will get fainter as you do better, and brighter when you make a mistake." |
+| `feedback` | says whether the agent will be told after each response how they did, and in what form. | "After each answer, a green check means you were right, a red cross that you were wrong, and a red hourglass that you were too slow." |
+| `reward` | says what the agent earns for their performance, such as coins, points, or money, and what it is worth. How a score is computed from the responses is `scoring`. | "Each gold coin the genies give you is worth CHF 0.37 in our world." |
+| `scoring` | explains how the agent's score is computed from their responses. | "Your score is the percentage of correct responses." |
+| `strategy` | advises the agent on how to do a task. | "If you make too many errors, try slowing down." |
+| `preparation` | says how the agent gets ready for the activity as a whole. It is presented before a block of trials or between the instructions and the trials. | "Make sure you will not be interrupted for the next 20 minutes, and switch off your phone." |
+| `termination_rule` | explains how the block or the activity ends (e.g., total number of trials, total duration). | "This test contains 2 blocks and each block contains 60 trials." |
+| `get_ready` | informs the agent that the block of trials will start. | "You are now ready for the test. Press OK to start." |
+
+**Closing a block of trials**
+
+| Role | Description | Example |
+|---|---|---|
+| `completion` | says that the block is over. | "Practice complete!" |
+| `score` | informs the agent about their performance on the block, typically in the terms of the instructed objective (e.g., their accuracy when the objective is to be accurate, the coins they collected when the objective is to collect coins). | "Accuracy: 85%" |
+| `pause` | says that a break may, should, or must be taken, and how the task will resume after that. | "Take a break! Press the OK when you're ready to continue." |
+
+**Closing the activity**
+
+| Role | Description | Example |
+|---|---|---|
+| `thank_you` | marks the end of an activity and thanks the agent. | "Thank you." |
+
+All the messages in the Example column are examples. A `response` message may also be shown during the trials, as a reminder of the keys (see [Other uses of messages](#other-uses-of-messages)).
+
+These roles should cover most needs. When none of them fits a message, a new role can be added, so a dataset may contain a role that is not listed here. Furthermore, it is also possible that a message serves multiple roles at once. For example, the sentence "Your job is to click on the button that shares with the card the property that is named by the word on the screen." says what to do and how to answer, so it carries both `your_job` and `response`. Both roles are kept, in the order of the role tables above, in the Response and Stimulus tables (see [How instructions are recorded in a dataset](#how-instructions-are-recorded-in-a-dataset) below).
+
+To our knowledge there are no standards or specific guidelines on how best to instruct study participants. In our tasks, we aim to enforce consistency across tasks by following certain rules as much as possible. The messages from `introduction` to `example`, which introduce the task, are presented before the first block of trials, `lore` excepted; an instrument may repeat one of them, such as `your_job`, before a later block. The messages from `purpose` to `get_ready` are presented before a block of trials, and some of them again before later blocks. Within the messages presented before one block of trials, and within those presented after it, the messages follow the order of the tables above, except `lore`, which may appear anywhere in the instructions.
+
+### Languages
+
+Instructions may exist in several languages, and a language may have several variants (e.g., an informal form of address). Furthermore, some studies are international and have participants read instructions in different languages. Researchers who work on the resulting data may not know all of those languages. Thus, the data should say in which language each screen was presented to each agent, and at the same time give researchers a consistent and convenient view of what was presented. How BDM records both is explained in [How instructions are recorded in a dataset](#how-instructions-are-recorded-in-a-dataset) below.
+
+In BDM, a language is named by its [BCP 47](https://www.rfc-editor.org/info/bcp47) tag (`en`, `fr`, `pt`), the form the Agent table already uses. A variant of a language, such as a region's form (e.g., `pt-BR`) or a form of address (e.g., `fr-x-informal`), is named by a tag of its own; the language it is a form of is its **parent** (`pt` for `pt-BR`, `fr` for `fr-x-informal`). A tag is made of parts separated by hyphens, and a region's part, such as `BR`, is registered in the standard. A form the standard does not register is named by a **private-use** part after `x`, the single letter BCP 47 reserves for this purpose (e.g., `fr-x-children` for a variant written for children). BCP 47 registers no meaning for such a tag: whoever creates it defines its meaning, and the tag is understood only by those who have agreed on it. Each part after `x` is letters and digits, eight at most ([RFC 5646, section 2.2.7](https://www.rfc-editor.org/rfc/rfc5646#section-2.2.7)). Our tasks take such variants from a controlled list. BDM may however define its own list of such variants in the future.
+
+In our tasks we use certain rules to support multilingual activities while aiming to enforce consistency and allow some robustness. These rules include setting a language for a whole run, falling back to the parent language, then to English, when a text is not available in the requested language and the study declares that fallback, and presenting all the elements of a screen in one language, its variants counting as one.
+
+In our tasks, the language set for a run is the default for each element of the run, and an element may name a language of its own (e.g., a questionnaire may ask one question in two languages). A screen may thus present messages in different languages by design, an exception to presenting a screen in one language. A study declares the fallback described above by an ordered list of languages in which a missing text is looked for, one list for each requested language it covers (e.g., `fallback: {"fr-x-informal": ["fr", "en"]}`). A study's configuration is checked when it is published, before any agent takes part. In a study that declares no fallback, a text missing in a language the study requests stops its publication, and the check names the missing message. A run thus never starts with a missing text unless its study declares a fallback.
+
+Three kinds of tags must be told apart.
+
+- The **requested tag** is the language a run is started in, such as `fr-x-informal`, or, for an element that names a language of its own, that language.
+- The **available tags** are the languages the instrument is available in, variants included. The instrument's file in a dataset (the file a dataset keeps for each instrument in its `instruments/` folder; see [Instructions in the instruments folder](#instructions-in-the-instruments-folder)) lists the messages' texts under these tags. An instrument may be available in a language that no run in the dataset used. A message not yet translated into one of the available languages has no text under that tag.
+- The **recorded tag** is the language something was actually presented in: a screen's in its Response row's `language` (see [Instructions in the Response data](#instructions-in-the-response-data)), a message's in its Stimulus row's `language`. A screen whose messages are presented in different languages by design has no single recorded tag, and its Response row's `language` holds the language the run was started in.
+
+The recorded tag should in principle be the requested tag. However, there are cases where this will not be true. One case is when the instrument's file does not have the requested text (e.g., because that message has not been translated yet). In our tasks, this case arises only in a study that declares a fallback. In such cases, failing a parent text, we default to showing the English text (the recorded tag is `en`).
+
+Another case concerns the variants within a language. For example, if the requested tag is `fr-x-informal`, the task will display the messages corresponding to that tag when they are available. However, there will be messages that are the same across variants (e.g., they do not change between formal and informal form of address, e.g., "Practice complete!" is "Entraînement terminé !" for both forms). In those cases, the instrument file does not copy the parent's text under `fr-x-informal`. It marks the message under that tag as the same as the parent (`same_as_parent: true`): the informal form shows the `fr` text rather than a text of its own, and the task presents the `fr` text. A message with neither a text nor `same_as_parent: true` under `fr-x-informal` has not been translated into the variant yet. When a variant is missing and the study declares a fallback, we will assume the parent's text should be used instead, and if the parent's text is missing too, we default to the English text. The data will record in the Stimulus table the tag corresponding to the actual message that was displayed. So if the requested tag was `fr-x-informal` but the message existed only under `fr`, without the mark, then the Stimulus row will record the `fr` value. A message marked as the same as the parent counts as translated into the variant, so its Stimulus row records `fr-x-informal`.
+
+A more challenging situation occurs when multiple messages are displayed on a screen and we want to indicate in the Response table what language was used for that screen (i.e., possibly aggregating across messages presented on that screen). Here we follow the rule of recording the requested tag (e.g., `fr-x-informal`) if the messages on that screen differ by variant but share the parent language (i.e., `fr`); if they all have the same tag, that tag is recorded. If, however, messages are missing in the requested language and the task defaults to the English text for all the messages on that screen, the Response row (and the Stimulus rows) record `en`. When the messages of a screen are presented in different languages by design, the screen has no single language. Its Response row records the language the run was started in, the default of each of its messages, and each message's Stimulus row records its own tag.
+
+Here are two messages as the instrument's file lists them, for an example instrument available in English and in two French forms. The first message's text differs between the two French variants but the second message is the same across both variants:
+
+```yaml
+instructions:
+  - id: "msg_few_errors"
+    roles: ["objective"]
+    source_language: "en"
+    content:
+      en:
+        - version: 1
+          text: "Try to make as few errors as possible."
+      fr:
+        - version: 1
+          text: "Essayez de faire le moins d'erreurs possible."
+          source_version: 1
+          status: "validated"
+      fr-x-informal:
+        - version: 1
+          text: "Essaie de faire le moins d'erreurs possible."
+          source_version: 1
+          status: "validated"
+  - id: "msg_practice_complete_exclamation"
+    roles: ["completion"]
+    source_language: "en"
+    content:
+      en:
+        - version: 1
+          text: "Practice complete!"
+      fr:
+        - version: 1
+          text: "Entraînement terminé !"
+          source_version: 1
+          status: "validated"
+      fr-x-informal:
+        - same_as_parent: true
+          parent_version: 1
+          status: "validated"
+```
+
+Under each language's tag the file holds a list, with one item for each version of the text. An item gives the version and the text, and a translation's item also gives the version of the source text it was made from (`source_version`) and its status. What a version, a source text, and a status are is described under [Instructions in the instruments folder](#instructions-in-the-instruments-folder). The mark under `fr-x-informal` is the only item of its list. It has no version of its own. It names the version of the `fr` text it stands for (`parent_version`), and its status says whether the mark was checked, as a translation's says whether the translation was.
+
+A run that requests `fr-x-informal` presents the two messages, each on a screen of its own, as "Essaie de faire le moins d'erreurs possible." and "Entraînement terminé !". For the second message, the file marks the `fr` text as serving `fr-x-informal` unchanged, so the `fr` text is presented. The recorded tag of both screens is `fr-x-informal`, since the marked message counts as translated into the variant. Had the second message neither a text nor the mark under `fr-x-informal`, the study could not, in our tasks, be published in `fr-x-informal` without a fallback; with one, the second screen's recorded tag would be `fr`.
+
+As we describe below, BDM records in the data the actual text that was presented to the agents, not only what was planned in the instrument's file.
+
+## How instructions are recorded in a dataset
+
+A study-level or an activity-level instruction can be recorded in a dataset in two forms. One form is the resource:
+
+- for an activity-level instruction, the text of every instruction message the instrument can present, kept with the instrument's other definitions in the `instruments/` folder;
+- for a study-level instruction, its own instrument's file in the `instruments/` folder, or, when Studyflow presents it, the `content` property of its `Instruction` element.
+
+The other form is the record of each presentation of the instructions, describing what each agent read and when. This section describes the resource, then the record, in four of the trial tables (Response, Stimulus, Option, and Input) and in the Event data.
+
+### Instructions in the instruments folder
+
+BDM keeps one file per instrument in the `instruments/` folder, named after the instrument's identifier (`instruments/<instrument_id>.yaml`), which describes the instrument and its parameters (see [the dataset layout](/spec/conventions/folder-structure.qmd)); the [instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/README.md) specifies its keys. The file lists the instrument's blocks in the order the instrument presents them, each under the name the rows of the [Response table](/spec/trial/response.qmd) carry in their `block_name` column. For a block of trials, it gives the block's type and every setting of the block that the instrument defines. These include the values applied to every trial, under `parameters`, whether the agent is told after each trial how the response was judged (`feedback`), the conditions that end the block (`exit`), such as a number of trials, and the names of the generators, defined under the file's top-level `generators`, that produce the values the trials vary (`generators`). For an instruction block, it gives the screens in order (`screens`), and for each message on a screen, listed under `messages`, its identifier (`id`) and the role or roles it has on that screen (`roles`). The version of the text an agent was shown is recorded in the run's data, in the Stimulus table (see [Instructions in the Response data](#instructions-in-the-response-data) below), not in the file. Versions and source texts are defined below. The messages themselves are listed once each, under the key `instructions`, and this list is the resource of an activity-level instruction. The entry of a message gives its identifier (`id`) and the role or roles it carries in the instrument (`roles`). It also gives, under `content`, the message's text in each language the instrument is available in, each text under its language's tag, whether or not a run in the dataset used that language (see [Languages](#languages)). A message not yet translated into one of those languages has no text under that language's tag. Each text has a **version**, a whole number that goes up by one each time the text is changed, or a name the program gives the version. A message's **source text** is its text in the language it was first written in, which the entry names (`source_language`), and its texts in other languages are translations of it. A translation may also have a **source version**, the version of the source text it was translated from, and a **status**, which our tasks set to `draft` until a reviewer has checked the translation and `validated` after. Under each language's tag, the file lists every version of the text presented in the dataset, each with its text and, for a translation, its source version and its status when the file was written; an image, a video, or an audio clip is listed by its file and the sentence that describes it, and a version whose text is no longer held by its version alone. A dataset in which some agents read an earlier wording than others thus keeps both wordings. The instrument's file in the `instruments/` folder also lists the texts that no agent was shown, such as the French texts of an instrument that every agent ran in English. Each of these texts is listed once, with the version the instrument was set to show. A text may set words in bold or italic and break a line, in a subset of Markdown: `**bold**`, `*italic*`, and a blank line. Under a variant's tag, the file lists the texts that differ from the parent's, and marks with `same_as_parent: true` each message whose parent text serves the variant unchanged. A message with neither has not been translated into the variant, and a run whose study declares a fallback looks for the message's text along that fallback, under the parent's tag first in our tasks (see [Languages](#languages)). The key `languages` lists the tags of the languages the instrument is available in. When a study declares a fallback, the file records it beside the languages the instrument is available in, as the study gives it, one ordered list for each requested language it covers (e.g., `fallback: {"fr-x-informal": ["fr", "en"]}`). Where the file gives no fallback list for the requested tag, BDM reads a variant's missing text under its parent's tag. A message that several instruments present is listed in the file of each, with the same identifier. When the texts are taken from a published collection of messages, such as Behaverse's shared library, our tasks name in the file the release of that collection the texts came from, a release being a dated tag of the whole collection (e.g., `custom_library_releases: ["v27.0110"]`, of 10 January 2027). The key holds a list, so a dataset whose runs used several releases names each of them. Here is a part of such a file, for an instrument available in English and in both French forms. It holds the three practice blocks of a multiple-object-tracking instrument, the languages the instrument is available in, the release its texts came from, and one of the instrument's messages:
+
+```yaml
+blocks:
+  - name: "practice_intro"
+    type: "instruction"
+    screens:
+      - messages:
+          - id: "msg_lets_do_a_few_practice_trials"
+            roles: ["purpose"]
+      - messages:
+          - id: "msg_few_errors"
+            roles: ["objective"]
+      - messages:
+          - id: "msg_ready_for_practice_press_ok"
+            roles: ["get_ready"]
+  - name: "practice"
+    type: "practice"
+    feedback: true
+    custom_generated_trial_count: 3
+    parameters:
+      response_method: "yes_no"
+      probe_target_probability: 0.5
+      target_count: 2
+      item_count: 16
+      tracking_duration: 6.0
+      dot_speed: 14.0272
+    exit:
+      - trial_count: 3
+  - name: "practice_outro"
+    type: "instruction"
+    screens:
+      - messages:
+          - id: "msg_practice_complete_exclamation"
+            roles: ["completion"]
+languages: ["en", "fr", "fr-x-informal"]
+custom_library_releases: ["v27.0110"]
+instructions:
+  - id: "msg_few_errors"
+    roles: ["objective"]
+    source_language: "en"
+    content:
+      en:
+        - version: 1
+          text: "Try to make as few errors as possible."
+      fr:
+        - version: 1
+          text: "Essayez de faire le moins d'erreurs possible."
+          source_version: 1
+          status: "validated"
+      fr-x-informal:
+        - version: 1
+          text: "Essaie de faire le moins d'erreurs possible."
+          source_version: 1
+          status: "validated"
+```
+
+The practice block is written with BDM's keys for a block of trials, and one key of our tasks' own: our tasks generate three trials for this block (`custom_generated_trial_count`), and `parameters` holds the values applied to each of them. `feedback` says that the agent is told after each trial how the response was judged. `exit` holds the conditions that end the block, here one: after three trials (`trial_count`).
+
+In a mapping whose keys BDM defines, a key that BDM does not define, such as `custom_library_releases` or `custom_generated_trial_count` above, starts with `custom_`, followed by a name that follows BDM's naming conventions. The rule does not apply to a mapping keyed by a name, such as `parameters` and the top-level `generators`, which accept any name, or by a language tag, such as `content` and `fallback`, nor, in this version of the instrument schema, to the parts the schema outlines without checking their other keys, such as a generator's entry. A parameter that sets a value BDM records takes the name of the column that records it (`response_window_duration`), and the instrument's other parameters, such as `target_count`, take no prefix. An instrument may be presented in two forms: alone (`standalone`), or right after one of the instruments it lists under `continues` (`continued`). An instruction block whose screens differ between the two forms gives the screens of each under `faces`, in place of `screens`, and a block presented only when the instrument runs alone carries `standalone_only: true`.
+
+### Instructions in the Response data
+
+BDM represents the trials of a cognitive test, the questions of a questionnaire, and the presentations of instruction screens in the same way. An instruction screen is similar to a questionnaire item: a text, and perhaps an image or an audio clip, is presented, but instead of response options, instructions may show navigation buttons ("Next", "Back"), a start button ("OK", "Ready to start"), or none, when the screen advances by itself after a set time. Each presentation of an instruction screen to an agent can therefore be recorded as one trial, in the Response, Stimulus, Option, and Input tables, as any other trial.
+
+| On an instruction screen | In BDM |
+|---|---|
+| one presentation of one instruction screen to one agent, and the response to it | a **trial**: one row of the [Response table](/spec/trial/response.qmd), whose stimulus columns describe the messages and whose response columns describe the button pressed |
+| each message | a **stimulus** of that trial: one row of the [Stimulus table](/spec/trial/stimulus.qmd) |
+| the buttons | the **options** of that trial: one row each in the [Option table](/spec/trial/option.qmd) |
+| each click or key press | an **input** of that trial: one row of the [Input table](/spec/trial/input.qmd), which names a pressed key in `key_name` |
+
+Every Response row records its trial's block in `block_index` and `block_type`. The trial of an instruction screen has `block_type` `instruction` (other possible types of block include `tutorial`, `practice`, or `test`). The presentations of the instruction screens within an activity are stored in the Response data of that activity. The presentations of a study-level instruction are recorded as the trials of that instruction's own run.
+
+The columns of the [Response table](/spec/trial/response.qmd) are defined on that table's page. For the trial of an instruction screen they hold the following meaning. A column of the [Stimulus table](/spec/trial/stimulus.qmd) or the [Option table](/spec/trial/option.qmd) that completes a Response column is described under it.
+
+- `stimulus_type` is `message`.
+- `task_index` is 0 on every row that is reading messages, the instruction screens, the game-rules openings, and the hints described [below](#other-uses-of-messages); the trials of a task keep their own `task_index`, 1-based when the trial requires multitasking and blank when it requires none. Within `task_index` 0 these rows share one `trial_index` counter per run, from 1. `multitask_type` is blank on them, as reading requires none. The Option rows of these trials carry the same `task_index`, 0.
+- `stimulus_id` is the identifier of the message in the instrument's file (see [Instructions in the instruments folder](#instructions-in-the-instruments-folder) above), the same for every presentation of the message and in every language. The file holds the message's text in each language the instrument is available in, so the row's `stimulus_id` and `language` together name the messages and the language the screen was presented in, before any value the text leaves open, such as the number of trials, is filled in. Each message's Stimulus row names the language of the text read, in `language`, and its version, in `object_version` (below). Under a variant's tag, the text of a message marked as the same as the parent, or not yet translated in a study that declares a fallback, is found under the parent's tag. A screen with several messages joins their identifiers in `stimulus_id`, with semicolons and no spaces, in the order the messages stood on the screen.
+- `stimulus_description` holds the screen's text in English. As explained earlier, sometimes the task will fill in values in the instruction text (e.g., "This test contains 50 trials."); these filled-in values are recorded in `stimulus_description`. A screen with several messages joins their texts, with semicolons, in the same order. The text is in English whatever the language presented, so a researcher who does not read the language of a run still sees, in English, what was presented to the agent. Words set in bold or italic are written without their marks, here and in the Stimulus table's `description`.
+  - The text the agent actually read, in the language presented and with the same values filled in, is `description` in the Stimulus table, in the row of each message. That row's `object_id` is the message's identifier, the same every time the message is presented, and its `object_version` is the version of the text displayed, which is that text's own version: a French text's when the French text was displayed. Its `language` is the tag of the text displayed (see [Languages](#languages) above). For an image, a video, or an audio clip, `description` holds the sentence that describes it, in the language presented. A message marked as the same as the parent records the variant's tag. Together, the data in the Response row and the associated Stimulus row(s) record what text was displayed, when, and to whom.
+- `language` is the tag of the language the screen was presented in (see [Languages](#languages) above). It is the tag the screen's Stimulus rows have in common, or the requested tag when they differ only by variant; it is `en` when the screen fell back to English. A screen whose messages are presented in different languages by design has no single language, and its `language` is the language the run was started in.
+- `stimulus_role` holds the message's role. It is the same field that holds `target` or `distractor` for the stimuli of cognitive tests. In BDM's sense every message is a stimulus; `stimulus` as a role names only the message that says what will appear. A message with two roles lists both, joined by a semicolon with no spaces and in the order of the tables above (`your_job;response`). A screen with several messages joins their roles in the same way, in the order the messages stood on the screen; each message's row in the Stimulus table carries its own role or roles in `role`.
+- `stimulus_onset` is the duration between the start of the trial, `trial_start_datetime`, and the appearance of the message, in seconds. It is 0 when the message is visible from the start of the trial, and larger when the message appears later, for instance after an animation. On a screen with several messages, `stimulus_onset` is the onset of the message that appeared first, and each message's own onset is the `onset` of its row in the Stimulus table.
+- `stimulus_duration` is the duration, in seconds, between the appearance and the disappearance of the message, so the message was on screen from `trial_start_datetime` plus `stimulus_onset` for `stimulus_duration` seconds. On a screen with several messages, it runs from the appearance of the first message to the disappearance of the last, and each message's own duration is the `duration` of its row in the Stimulus table.
+
+- `response_description` is the English name of the button pressed, such as `next`, not the text displayed on it. A Next button displays "Next" in English and "Suivant" in French; its name is the same in both runs. The same name is the button's `description` in the Option table. A screen that advances by itself has no button press, and the response columns stay empty. A screen presented again, after the agent pressed "Back", gets a row of its own.
+
+- `response_time` is the duration, in seconds, between the earliest moment the button could be pressed and the actual press (i.e., a relative measure), while `response_datetime` is the date and time of that press (i.e., an absolute measure). The start depends on the button. A Next or OK button may be disabled for a minimum reading time when a screen is first presented, so for a press on it `response_time` counts from the end of that time on a first presentation, and from the screen's appearance, `trial_start_datetime`, on a later one. A Back button can be pressed from the screen's appearance, so for a press on it `response_time` counts from `trial_start_datetime`. The duration between the appearance of the message (the one that appeared first, on a screen with several) and the press is `response_datetime` minus `trial_start_datetime`, minus `stimulus_onset`, whatever the button.
+
+Here are four rows of a Response table for an agent reading the first four screens of an example instrument.
+
+:::{.table-responsive}
+|task_index|trial_index|block_index|block_type|stimulus_type|stimulus_role|stimulus_description|response_description|response_time|language|
+|---|---|---|---|---|---|---|---|---|---|
+|0|1|1|instruction|message|job|Track the moving diamonds.|next|2.1|en|
+|0|2|1|instruction|message|stimulus|You will see white dots on the screen. Some contain a diamond, and some are empty. You will briefly be shown where the diamonds are hidden before all dots start moving across the screen.|next|14.6|en|
+|0|3|1|instruction|message|your_job|Your job is to keep track of where all the diamonds are.|next|3.4|en|
+|0|4|1|instruction|message|response|After all the dots have stopped moving, you will be asked whether a particular dot contains a diamond or is empty. Click on the corresponding button to give your response.|next|9.8|en|
+: Example Response table rows for a block of type `instruction`; the times are illustrative (scroll horizontally to see all the columns)
 :::
 
-<!-- merged from explanations/9-instructions; owner editorial pass pending -->
+### The Event data
 
-## Background and rationale
+The Event data records a screen as an object whose `objectType` is `bdm:Screen` and each presentation of it as a `bdm:Trial`, the unit that gives one Response row. The trial begins with a `bdm:trial_started` event and ends with a `bdm:trial_ended` event, at which the Response row is created. The appearance of the screen is a `bdm:presented` event, the press of a button is a `bdm:clicked` event on that button, one of the screen's options (`bdm:Option`), or a `bdm:key_pressed` event on that option when a key activates it, and the move to another screen is a `bdm:navigated` event. The Response row thus gathers in one row what was presented and the button pressed, which the Event data keeps as separate events. Each event names its actor: the engine, the software running the task, presents the screen and begins and ends the trial; the agent clicks, presses keys, and navigates. Here are the events of the third row of the example table above, the `your_job` screen, in the form BDM's [Event](/spec/event/index.qmd) page defines; the times and the identifiers are illustrative:
 
-Instructions (and other messages) are important in behavioral experiments are they determine to a large extent participants' behavior.
+```yaml
+- timestamp: 2026-03-02T10:15:04.000+01:00
+  actor: {objectType: "bdm:Engine", id: "engine"}
+  verb: "bdm:trial_started"
+  object: {objectType: "bdm:Trial", id: "trial_3"}
+  context: {extensions: {bdm:trial_index: 3, bdm:block_index: 1, bdm:block_type: "instruction"}}
+- timestamp: 2026-03-02T10:15:04.000+01:00
+  actor: {objectType: "bdm:Engine", id: "engine"}
+  verb: "bdm:presented"
+  object: {objectType: "bdm:Screen", id: "screen_3"}
+- timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {objectType: "bdm:Agent", id: "agent_001"}
+  verb: "bdm:clicked"
+  object: {objectType: "bdm:Option", id: "next"}
+- timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {objectType: "bdm:Agent", id: "agent_001"}
+  verb: "bdm:navigated"
+  object: {objectType: "bdm:Screen", id: "screen_4"}
+- timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {objectType: "bdm:Engine", id: "engine"}
+  verb: "bdm:trial_ended"
+  object: {objectType: "bdm:Trial", id: "trial_3"}
+  result: {extensions: {bdm:response_id: 3, bdm:response_description: "next", bdm:response_time: 3.4}}
+```
 
-#### Where to store instructions?
+The click comes 4.4 seconds after the screen was presented, and `response_time` is 3.4, because the Next button could not be pressed during the first second, the screen's minimum reading time.
 
-There are at least two types of instructions. There are instructions provided within specific activities. For example, there may be instructions on how to fill a particular questionnaire (e.g., "Enter the first response that comes to your mind; respond as honestly as possible."). There are also instructions at the level of the study. For example, there may be instructions about how to ask questions to experimenter, when to take breaks or how far to stand in front of the screen.
 
-It is perhaps interesting to note that instructions can be viewed as a subtype of an questionnaire item where a text and/or other media objects are presented (that may not be a question) and where the response options are limited to either the navigation buttons (e.g., "Next"), to a confirmation or start button (e.g., a button stating "Ready to start") or no option at all (e.g., the instructions are shown for a given duration, after which the next activity is automatically started).
+## Other uses of messages
 
-Indeed, as with other types of stimuli, we can record what instructions were displayed, when and how they were displayed and we can record the agent's responses (e.g, pressed the "back button") and response times, which may be used for example to evaluate whether agents plausibly read the instructions.
+There are at least three situations where agents are presented messages during the completion of a task. The first one is what we call the "game rules". A computerized test may offer its agents the possibility to read the instructions of the test at various times during the test (e.g., if they forget or want to verify specific instructions). This is like offering agents a manual of the task that they can consult at specific times if needed. The second case is the presentation of hints. The rationale of using hints is that agents may get stuck during a task (e.g., because they forgot how to initiate a trial) and a message may be required to inform them how to get unstuck and move on with the task. There are different conditions that may trigger the appearance of hints during a task. They may appear after a period of inactivity on the agent's part. They could also be requested by the agent (e.g., by clicking on a hint button). Finally, there are cases where a summary of the task instructions, in particular which buttons to press in response to specific stimuli, may be displayed on the screen during the whole duration of the task. These might sometimes act as hints without trigger condition, while in other cases they might act as the actual instructions/game rules.
 
-Under this perspective, it would make sense to include instructions and other messages in the agent-level data.
+### How BDM records them
 
-In general, we recommend storing study-level instructions in the `instruments/` folder and to store activity-level instructions in the activity-specific folder that is inside the agent's activity data folder. For example, if there are instructions that are specific to a particular cognitive task administration, these instructions should be stored in the activity-specific folder that is inside the agent's activity data folder.
+The game rules and the hints are recorded as instruction screens are: each presentation is one Response row, with its content in Stimulus rows. The summary is recorded in the trials during which it was on screen.
+
+The game rules, the task's instructions re-opened during a run, are shown in a **panel**, `bdm:Panel` in the Event data, a grouping within the trial's screen. Each opening of the panel is one Response row, with `stimulus_type` `game_rules`, in the block during which it was opened. Each message shown in the panel is one row of the Stimulus table belonging to that Response row, with the message's role in `role`, its text in `description`, the panel's identifier in `panel_id`, and the time the panel was open in `onset` and `duration`. The Event data records the click on the control that opens the panel, a `bdm:UIComponent`, and a `bdm:presented` event on the panel. The row has no `bdm:trial_started` and `bdm:trial_ended` pair. The `onset` of the opening's Stimulus rows counts from the opening. The row's `task_index` is 0, the value every row that is reading messages carries, an instruction screen's, a game-rules opening's, or a hint's; the trials of the task keep theirs, blank when the trial requires no multitasking. Within `task_index` 0 the reading rows share one `trial_index` counter per run, as BDM nests `trial_index` in `task_index`: the first opening carries the number after the reading rows before it, and `stimulus_type` tells the kinds apart.
+
+The row's `stimulus_role` joins the roles of the panel's messages, as a screen's does. When the panel was opened during a trial that went on, that trial shares the row's `episode_index`, BDM's column for trials that occurred at the same time.
+
+A hint is one Response row, with `stimulus_type` `hint` and, in `stimulus_role`, what the hint was about, such as `trial_start_condition` for a hint saying how to start a trial. Its `task_index` is 0 and its `trial_index` the next number on the reading rows' counter, as for the game rules above; the trial during which the hint appeared shares the row's `episode_index`. Its text is the `description` of its Stimulus row, with `onset` 0 and the time it stayed in `duration`; the row's `role` holds the same value as `stimulus_role`. The hint ends at the agent's next input.
+
+In the Event data, the appearance of a hint is a `bdm:presented` event on a `bdm:Stimulus`, the hint's message. What made it appear is recorded as an event of its own: after a period without input, the `bdm:state_changed` event of the idle timer, a `bdm:Timer`; on request, the agent's `bdm:clicked` event on the hint button. As for the game rules, the row has no `bdm:trial_started` and `bdm:trial_ended` pair. No event of today's Event data carries the `response_id` of a game-rules or hint row.
+
+A summary of the instructions shown during the whole task, such as which button answers which stimulus, is one row of the Stimulus table in every trial during which it was visible, with the role `response`, `onset` 0 and `duration` the trial's. The instrument's file lists it once, as it lists every other message.
