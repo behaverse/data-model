@@ -21,25 +21,28 @@ Events in BDM follow an [xAPI](https://github.com/adlnet/xAPI-Spec/)-style envel
 
 ```json
 {
+  "id": "0bf165e7-cb2d-580f-ab7c-e9e79ac7b40c",
   "timestamp": "2026-03-14T09:26:53.589+01:00",
-  "actor": {"objectType": "bdm:Agent", "id": "agent_001"},
+  "actor": {"type": "bdm:Agent", "id": "agent_001"},
   "verb": "bdm:key_pressed",
-  "object": {"objectType": "bdm:UIComponent", "id": "keyboard"},
-  "result": {"extensions": {"bdm:key": "7"}},
+  "object": {"type": "bdm:UIComponent", "id": "keyboard"},
+  "result": {"extensions": {"bdm:key_name": "Digit7"}},
   "context": {
     "extensions": {
-      "bdm:session_id": "0b1f3f2e-8c1d-4c62-9d3a-4c5a1f2e8c1d",
-      "bdm:trial_index": 12
+      "bdm:session_uuid": "0b1f3f2e-8c1d-4c62-9d3a-4c5a1f2e8c1d",
+      "bdm:run_id": "5f0c2a9e-3b7d-4e1a-9c84-2d6b1e7f0a35",
+      "bdm:trial_index": 12,
+      "bdm:response_id": 12
     }
   }
 }
 ```
 
-The `result` and `context` objects carry verb-specific detail through open `bdm:*` extension keys; `context.extensions` positions the event in the scoping hierarchy (session → activity → runtime instance → block → trial).
+The `result`, the `context`, and the `object` carry further detail in an `extensions` map. Each map takes the `bdm:` keys the [Events specification](/spec/event/index.qmd) declares for it and a program's own keys, written `custom:<name>`. `context.extensions` positions the event in the scoping hierarchy (session → activity → run → block → trial) and names the row of the Response table the event is assigned to (`bdm:response_id`).
 
 ## How events are stored: NDJSON
 
-The canonical at-rest form of the events layer in a BDM dataset is **NDJSON** (newline-delimited JSON): one event object per line, UTF-8, append-only. The stream for an activity lives in the activity folder, beside the trial tables. Every run of that activity writes to the same file; each line carries the `bdm:runtime_id` of the run it belongs to:
+The canonical at-rest form of the events layer in a BDM dataset is **NDJSON** (newline-delimited JSON): one event object per line, UTF-8, append-only. The stream for an activity lives in the activity folder, beside the trial tables. Every run of that activity writes to the same file; each line carries the `bdm:run_id` of the run it belongs to:
 
 ```{.default .file-tree}
 ...
@@ -72,16 +75,18 @@ Events reference bulky payloads—recording files, stimulus blobs, continuous si
 
 ```json
 {
+  "id": "2a4ccfdc-41e6-57f0-ac1d-8179638212e9",
   "timestamp": "2026-03-14T09:31:02.114+01:00",
-  "actor": {"objectType": "bdm:Engine", "id": "engine_v2.1"},
+  "actor": {"type": "bdm:Engine", "id": "engine_v2.1"},
   "verb": "bdm:recording_ended",
-  "object": {"objectType": "bdm:Recording", "id": "mouse_recording_1"},
+  "object": {"type": "bdm:Recording", "id": "mouse_recording_1"},
+  "context": {"extensions": {"bdm:run_id": "5f0c2a9e-3b7d-4e1a-9c84-2d6b1e7f0a35"}},
   "attachments": [
     {
       "type": "bdm:Timeseries",
       "contentType": "application/json",
       "url": "mouse_1.ndjson.gz.timeseries.json",
-      "sha256": "9f2b5c…",
+      "sha256": "901a93aaab8e838b5b103223be5de8f9409ff38bc62ed9e4122888551b6cd001",
       "description": "Mouse trajectory sidecar for this run"
     }
   ]

@@ -27,13 +27,13 @@ These rules are less obvious to apply than they look. Questionnaires are the sta
 
 Rows that refer to events are ordered **chronologically**: the first row of a response table is the first response, in the first activity, of the first session for that agent.
 
-Rows that refer to entities rather than events are ordered either **alphabetically** by the name of the main entity (e.g., `agent_index`, `instrument_name`) or by the **key measurement** of the dataset (e.g., descending memory span score in a memory span dataset).
+Rows that refer to entities rather than events are ordered either **alphabetically** by the name of the main entity (e.g., `agent_index`, `instrument_id`) or by the **key measurement** of the dataset (e.g., descending memory span score in a memory span dataset).
 
 ## Column order
 
 Columns are grouped by what they describe, and the groups appear in this order:
 
-1. **Scoping**—the columns used to locate or filter observations: `runtime_id`, `agent_id`, `session_index`, `trial_index`, `trial_datetime`.
+1. **Scoping**—the columns used to locate or filter observations: `run_id`, `agent_id`, `session_index`, `trial_index`, `trial_start_datetime`.
 2. **Situation**—what was presented: `stimulus_description`, `option_id`, and similar.
 3. **Response**—what the agent did: `response_description`, `response_time`, and similar.
 4. **Evaluation**—how the response was judged: `accuracy`, `correct`, `score`.

@@ -261,34 +261,60 @@ Here are four rows of a Response table for an agent reading the first four scree
 
 ### The Event data
 
-The Event data records a screen as an object whose `objectType` is `bdm:Screen` and each presentation of it as a `bdm:Trial`, the unit that gives one Response row. The trial begins with a `bdm:trial_started` event and ends with a `bdm:trial_ended` event, at which the Response row is created. The appearance of the screen is a `bdm:presented` event, the press of a button is a `bdm:clicked` event on that button, one of the screen's options (`bdm:Option`), or a `bdm:key_pressed` event on that option when a key activates it, and the move to another screen is a `bdm:navigated` event. The Response row thus gathers in one row what was presented and the button pressed, which the Event data keeps as separate events. Each event names its actor: the engine, the software running the task, presents the screen and begins and ends the trial; the agent clicks, presses keys, and navigates. Here are the events of the third row of the example table above, the `your_job` screen, in the form BDM's [Event](/spec/event/index.qmd) page defines; the times and the identifiers are illustrative:
+The Event data records a screen as an object whose `type` is `bdm:Screen` and each presentation of it as a `bdm:Trial`, the unit that gives one Response row. The trial begins with a `bdm:trial_started` event and ends with a `bdm:trial_ended` event, at which the Response row is created. The appearance of the screen is a `bdm:presented` event, and each of its messages has a `bdm:presented` event of its own. The press of a button is a `bdm:clicked` event on that button, one of the screen's options (`bdm:Option`), or a `bdm:key_pressed` event on that option when a key activates it, and the move to another screen is a `bdm:navigated` event. The Response row thus gathers in one row what was presented and the button pressed, which the Event data keeps as separate events. Each event names its actor: the engine, the software running the task, presents the screen and its messages and begins and ends the trial; the agent clicks, presses keys, and navigates. Each event also has an `id`, a UUID that the program writing the event assigns. Here are the events of the third row of the example table above, the `your_job` screen, in the form BDM's [Event](/spec/event/index.qmd) page defines; the times and the identifiers are illustrative:
 
 ```yaml
-- timestamp: 2026-03-02T10:15:04.000+01:00
-  actor: {objectType: "bdm:Engine", id: "engine"}
+- id: "e95fa654-3bb9-515d-a035-edecc3e9286c"
+  timestamp: 2026-03-02T10:15:04.000+01:00
+  actor: {type: "bdm:Engine", id: "engine"}
   verb: "bdm:trial_started"
-  object: {objectType: "bdm:Trial", id: "trial_3"}
-  context: {extensions: {bdm:trial_index: 3, bdm:block_index: 1, bdm:block_type: "instruction"}}
-- timestamp: 2026-03-02T10:15:04.000+01:00
-  actor: {objectType: "bdm:Engine", id: "engine"}
+  object: {type: "bdm:Trial", id: "trial_3"}
+  context: {extensions: {bdm:trial_index: 3, bdm:block_index: 1, bdm:block_type: "instruction", bdm:response_id: 3}}
+- id: "d2a94729-5335-5bc7-9af2-713e448b7666"
+  timestamp: 2026-03-02T10:15:04.000+01:00
+  actor: {type: "bdm:Engine", id: "engine"}
   verb: "bdm:presented"
-  object: {objectType: "bdm:Screen", id: "screen_3"}
-- timestamp: 2026-03-02T10:15:08.400+01:00
-  actor: {objectType: "bdm:Agent", id: "agent_001"}
+  object: {type: "bdm:Screen", subtype: "message", id: "screen_3"}
+  context: {extensions: {bdm:response_id: 3}}
+- id: "a8f7c653-3365-58da-84f5-cd15d1e382c7"
+  timestamp: 2026-03-02T10:15:04.000+01:00
+  actor: {type: "bdm:Engine", id: "engine"}
+  verb: "bdm:presented"
+  object:
+    type: "bdm:Stimulus"
+    subtype: "message"
+    id: "msg_keep_track_diamonds"
+    extensions: {bdm:description: "Your job is to keep track of where all the diamonds are.", bdm:language: "en", bdm:version: 1, bdm:role: ["your_job"], bdm:index_in_trial: 1}
+  context: {extensions: {bdm:response_id: 3}}
+- id: "3a5b54b2-bbed-5cee-97a3-d8a6cb9b7ee7"
+  timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {type: "bdm:Agent", id: "agent_001"}
   verb: "bdm:clicked"
-  object: {objectType: "bdm:Option", id: "next"}
-- timestamp: 2026-03-02T10:15:08.400+01:00
-  actor: {objectType: "bdm:Agent", id: "agent_001"}
+  object: {type: "bdm:Option", id: "next"}
+  context: {extensions: {bdm:response_id: 3}}
+- id: "b106d9e3-ecec-5155-a7ba-146a1e212caf"
+  timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {type: "bdm:Agent", id: "agent_001"}
   verb: "bdm:navigated"
-  object: {objectType: "bdm:Screen", id: "screen_4"}
-- timestamp: 2026-03-02T10:15:08.400+01:00
-  actor: {objectType: "bdm:Engine", id: "engine"}
+  object: {type: "bdm:Screen", id: "screen_4"}
+  result: {extensions: {bdm:from_screen_id: "screen_3", bdm:to_screen_id: "screen_4"}}
+  context: {extensions: {bdm:response_id: 3}}
+- id: "0b5a1c63-6f0e-5b8e-9a51-2c41d1f0f7a2"
+  timestamp: 2026-03-02T10:15:08.400+01:00
+  actor: {type: "bdm:Engine", id: "engine"}
   verb: "bdm:trial_ended"
-  object: {objectType: "bdm:Trial", id: "trial_3"}
-  result: {extensions: {bdm:response_id: 3, bdm:response_description: "next", bdm:response_time: 3.4}}
+  object: {type: "bdm:Trial", id: "trial_3"}
+  result: {extensions: {bdm:response_description: "next", bdm:response_time: 3.4}}
+  context: {extensions: {bdm:response_id: 3}}
 ```
 
 The click comes 4.4 seconds after the screen was presented, and `response_time` is 3.4, because the Next button could not be pressed during the first second, the screen's minimum reading time.
+
+Every event that belongs to a Response row carries the row's `response_id` as `bdm:response_id` under `context.extensions`: the start of the trial, the `bdm:presented` events of the screen and of its messages, the click or key press, the move to the next screen, and the end of the trial alike. The rows are numbered in the order they begin, and a trial's `response_id` is assigned at its `bdm:trial_started` event.
+
+An event's object has a `type`, one of BDM's object types, and an `id`. It may also have a `subtype`, the kind of thing within its type, and an `extensions` map, which holds what else describes the object under the `bdm:` keys the [Event](/spec/event/index.qmd) page declares for it or under a program's own `custom:` keys. On the presentation of an instruction screen or of one of its messages, `subtype` is the Response row's `stimulus_type`, here `message`, so a reader of the events learns what kind of stimulus was presented without opening the Response table.
+
+Each message's `bdm:presented` event is on a `bdm:Stimulus` whose `id` is the message's identifier, at the screen's event or after it. Its `extensions` hold what the message's Stimulus row holds: the text as displayed, its values filled, in `bdm:description`; the tag of that text's language in `bdm:language`; the version of that text in `bdm:version`; and the message's role or roles in `bdm:role`. A message shown in a language other than English also carries the English text, its values filled, in `bdm:description_en`, from which the Response row's `stimulus_description` is taken. For an image, a video, or an audio clip, `bdm:description` holds the sentence that describes it, in the language presented, and, when that language is not English, `bdm:description_en` holds its English form. Messages that appear at the same moment carry the same `bdm:index_in_trial`, the Stimulus table's column of that name, and a message that appears later carries the next value.
 
 
 ## Other uses of messages
@@ -299,12 +325,12 @@ There are at least three situations where agents are presented messages during t
 
 The game rules and the hints are recorded as instruction screens are: each presentation is one Response row, with its content in Stimulus rows. The summary is recorded in the trials during which it was on screen.
 
-The game rules, the task's instructions re-opened during a run, are shown in a **panel**, `bdm:Panel` in the Event data, a grouping within the trial's screen. Each opening of the panel is one Response row, with `stimulus_type` `game_rules`, in the block during which it was opened. Each message shown in the panel is one row of the Stimulus table belonging to that Response row, with the message's role in `role`, its text in `description`, the panel's identifier in `panel_id`, and the time the panel was open in `onset` and `duration`. The Event data records the click on the control that opens the panel, a `bdm:UIComponent`, and a `bdm:presented` event on the panel. The row has no `bdm:trial_started` and `bdm:trial_ended` pair. The `onset` of the opening's Stimulus rows counts from the opening. The row's `task_index` is 0, the value every row that is reading messages carries, an instruction screen's, a game-rules opening's, or a hint's; the trials of the task keep theirs, blank when the trial requires no multitasking. Within `task_index` 0 the reading rows share one `trial_index` counter per run, as BDM nests `trial_index` in `task_index`: the first opening carries the number after the reading rows before it, and `stimulus_type` tells the kinds apart.
+The game rules, the task's instructions re-opened during a run, are shown in a **panel**, `bdm:Panel` in the Event data, a grouping within the trial's screen. Each opening of the panel is one Response row, with `stimulus_type` `game_rules`, in the block during which it was opened. Each message shown in the panel is one row of the Stimulus table belonging to that Response row, with the message's role in `role`, its text in `description`, the panel's identifier in `panel_id`, and the time the panel was open in `onset` and `duration`. The Event data records the click on the control that opens the panel, a `bdm:UIComponent`, and a `bdm:presented` event on the panel, whose `subtype` is `game_rules`, followed by one for each of its messages, each with `subtype` `game_rules`, as for a screen. The clicks and key presses on the panel carry the panel's row. The row has no `bdm:trial_started` and `bdm:trial_ended` pair; its `response_id` is assigned at the panel's `bdm:presented` event. The `onset` of the opening's Stimulus rows counts from the opening. The row's `task_index` is 0, the value every row that is reading messages carries, an instruction screen's, a game-rules opening's, or a hint's; the trials of the task keep theirs, blank when the trial requires no multitasking. Within `task_index` 0 the reading rows share one `trial_index` counter per run, as BDM nests `trial_index` in `task_index`: the first opening carries the number after the reading rows before it, and `stimulus_type` tells the kinds apart.
 
-The row's `stimulus_role` joins the roles of the panel's messages, as a screen's does. When the panel was opened during a trial that went on, that trial shares the row's `episode_index`, BDM's column for trials that occurred at the same time.
+The row's `stimulus_role` joins the roles of the panel's messages, as a screen's does. When the panel was opened during a trial that went on, that trial shares the row's `timebin_index`, BDM's column for trials that occurred at the same time.
 
-A hint is one Response row, with `stimulus_type` `hint` and, in `stimulus_role`, what the hint was about, such as `trial_start_condition` for a hint saying how to start a trial. Its `task_index` is 0 and its `trial_index` the next number on the reading rows' counter, as for the game rules above; the trial during which the hint appeared shares the row's `episode_index`. Its text is the `description` of its Stimulus row, with `onset` 0 and the time it stayed in `duration`; the row's `role` holds the same value as `stimulus_role`. The hint ends at the agent's next input.
+A hint is one Response row, with `stimulus_type` `hint` and, in `stimulus_role`, what the hint was about, such as `trial_start_condition` for a hint saying how to start a trial. Its `task_index` is 0 and its `trial_index` the next number on the reading rows' counter, as for the game rules above; the trial during which the hint appeared shares the row's `timebin_index`. Its text is the `description` of its Stimulus row, with `onset` 0 and the time it stayed in `duration`; the row's `role` holds the same value as `stimulus_role`. The hint ends at the agent's next input, and its row's `response_id` is assigned at the hint's `bdm:presented` event.
 
-In the Event data, the appearance of a hint is a `bdm:presented` event on a `bdm:Stimulus`, the hint's message. What made it appear is recorded as an event of its own: after a period without input, the `bdm:state_changed` event of the idle timer, a `bdm:Timer`; on request, the agent's `bdm:clicked` event on the hint button. As for the game rules, the row has no `bdm:trial_started` and `bdm:trial_ended` pair. No event of today's Event data carries the `response_id` of a game-rules or hint row.
+In the Event data, the appearance of a hint is a `bdm:presented` event on a `bdm:Stimulus` whose `subtype` is `hint`. A hint is one message, so this event is the message's, with a message's `extensions`. What made the hint appear is recorded as an event of its own: after a period without input, the `bdm:state_changed` event of the idle timer, a `bdm:Timer`; on request, the agent's `bdm:clicked` event on the hint button. The hint's `bdm:presented` event names that event in `cause`, a top-level key holding the event's `id`, and the reason is read from the event named. As for the game rules, the row has no `bdm:trial_started` and `bdm:trial_ended` pair. The click that opens the game-rules panel, the idle timer's event, the click on the hint button, and the input that ends a hint are part of neither the panel's nor the hint's presentation or response: they carry the row of the task's open trial or, when none is open, the most recently begun row.
 
 A summary of the instructions shown during the whole task, such as which button answers which stimulus, is one row of the Stimulus table in every trial during which it was visible, with the role `response`, `onset` 0 and `duration` the trial's. The instrument's file lists it once, as it lists every other message.

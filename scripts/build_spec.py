@@ -307,22 +307,55 @@ def _read_intro(schema: str) -> str:
     return text.strip()
 
 
-def _vocab_section(doc: dict) -> list[str]:
-    vocab = doc.get("vocabularies")
-    if not vocab:
-        return []
+def _event_parts(fields: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """The event family's field definitions -> (envelope fields, the fields of its actor and
+    object, its `bdm:` keys). A key carries `map`; an actor or object field is `actor.<f>` or
+    `object.<f>`."""
+    keys = [f for f in fields if f.get("map")]
+    parts = [f for f in fields if not f.get("map") and "." in f["name"]]
+    envelope = [f for f in fields if not f.get("map") and "." not in f["name"]]
+    return envelope, parts, keys
+
+
+def _event_sections(fields: list[dict]) -> list[str]:
+    """The event page's tables after the envelope: the actor's and object's fields, the verbs
+    (with their layers and object types), the object types, the actor types and the keys."""
+    _, parts, keys = _event_parts(fields)
+    by_name = {f["name"]: f for f in fields}
     out: list[str] = []
-    if vocab.get("verbs"):
+    if parts:
+        plain = [{**f, "values": None} if f["name"] in ("actor.type", "object.type") else f for f in parts]
+        out += ["", "## Actor and object", ""] + _field_rows(plain)
+    verbs = (by_name.get("verb") or {}).get("values") or []
+    if verbs:
         out += ["", "## Verbs", "", "| Verb | Layer | Object types | Description |", "|---|---|---|---|"]
-        for v in vocab["verbs"]:
+        for v in verbs:
             ots = ", ".join(f"`{o}`" for o in v.get("object_types", []))
-            out.append(f"| `{v['name']}` | {v.get('layer','')} | {ots} | {_md(v.get('description'))} |")
-    if vocab.get("object_types"):
-        out += ["", "## Object types", "", "| Object type | Description |", "|---|---|"]
-        out += [f"| `{x['name']}` | {_md(x.get('description'))} |" for x in vocab["object_types"]]
-    if vocab.get("actor_types"):
-        out += ["", "## Actor types", "", "| Actor type | Description |", "|---|---|"]
-        out += [f"| `{x['name']}` | {_md(x.get('description'))} |" for x in vocab["actor_types"]]
+            out.append(f"| `{v['value']}` | {v.get('layer', '')} | {ots} | {_md(v.get('description'))} |")
+    for name, title, col in (("object.type", "Object types", "Object type"), ("actor.type", "Actor types", "Actor type")):
+        values = (by_name.get(name) or {}).get("values") or []
+        if values:
+            out += ["", f"## {title}", "", f"| {col} | Description |", "|---|---|"]
+            out += [f"| `{v['value']}` | {_md(v.get('description'))} |" for v in values]
+    if keys:
+        out += ["", "## Keys", "",
+                "A `bdm:` key goes in one of three maps: `context.extensions`, `result.extensions` or "
+                "`object.extensions`. The schema refuses a `bdm:` key it does not declare and a key with "
+                "neither prefix; a program's own key is written `custom:<name>` and described in the "
+                "dataset card's codebook. The events a key goes on are stated, not checked.", "",
+                "| Key | Type | Map | Events | Meaning |", "|---|---|---|---|---|"]
+        for f in keys:
+            typ = _md(f.get("type"))
+            if f.get("range"):
+                typ += f" ({_md(f['range'])})"
+            # The schema's description ends with the events sentence, for readers of schema.json
+            # alone; the Events column already shows it.
+            desc = f.get("description") or ""
+            events_sentence = f" On {f.get('events')}."
+            if f.get("events") and desc.endswith(events_sentence):
+                desc = desc[: -len(events_sentence)]
+            meaning = _md(desc)
+            out.append(f"| `{f['name']}` | {typ} | `{f['map']}.extensions` | {_md(f.get('events'))} | {meaning} |")
     return out
 
 
@@ -389,7 +422,7 @@ def generate_schema_pages(schema: str, doc: dict, base_url: str,
                 render_table_page(schema, table, i))
         n = sum(len(t["fields"]) for t in doc["tables"])
         print(f"  {schema}: generated index + {len(doc['tables'])} table pages ({n} fields) -> {out_dir}")
-    else:  # single-object schema (dataset, event) — flat field list (+ optional vocabularies)
+    else:  # single-object schema (dataset, event) — flat field list (the event page adds its verbs, types and keys)
         heading = "Event envelope" if schema == "event" else "Fields"
         page = ["---", f'title: "{schema.title()}"', "toc: true"]
         if aliases:
@@ -402,13 +435,18 @@ def generate_schema_pages(schema: str, doc: dict, base_url: str,
             page += [doc["description"], ""]
         page += [f"*Schema version `{doc.get('version','?')}`—[full reference]({ref_base}).*", "",
                  f"## {heading}", ""]
-        page += _field_rows(doc["fields"])
-        if (sections := _value_definition_sections(doc["fields"])):
-            page += ["", *sections]
-        page += _vocab_section(doc)
+        if schema == "event":
+            envelope, _, keys = _event_parts(doc["fields"])
+            # The verbs have a table of their own below, with their layers and object types.
+            page += _field_rows([{**f, "values": None} if f["name"] == "verb" else f for f in envelope])
+            page += _event_sections(doc["fields"])
+            extra = f", {len(keys)} keys"
+        else:
+            page += _field_rows(doc["fields"])
+            if (sections := _value_definition_sections(doc["fields"])):
+                page += ["", *sections]
+            extra = ""
         (out_dir / "index.qmd").write_text("\n".join(page) + "\n")
-        vocab = doc.get("vocabularies") or {}
-        extra = f", {len(vocab.get('verbs', []))} verbs" if vocab else ""
         print(f"  {schema}: generated index ({len(doc['fields'])} fields{extra}) -> {out_dir}")
     return out_dir
 
@@ -441,6 +479,8 @@ def _schema_term_entries(schema: str, doc: dict, skip: set[str]) -> list[dict]:
     definition wins and the other tables are noted."""
     pairs = [(t["name"], f) for t in doc["tables"] for f in t["fields"]] if "tables" in doc \
         else [(None, f) for f in doc["fields"]]
+    if schema == "event":  # the envelope's fields; the keys and verbs have the event page
+        pairs = [(t, f) for t, f in pairs if not f.get("map") and "." not in f["name"]]
     entries: dict[str, dict] = {}
     tables_of: dict[str, list[str]] = {}
     for tname, f in pairs:

@@ -27,11 +27,11 @@ session_index is nested within agent_index. This means that when an agent starts
 :::
 
 : :::{.callout-note appearance="simple"}
-Because it restarts per agent, session_index is an *ordinal*, not an identifier: `session_index = 2` recurs for every agent with two or more sessions. A session's global identity is `session_uuid`—a UUID (RFC 9562) defined in the [Response table](/spec/trial/response.qmd). It is assigned once, by whatever starts the session: the study runner (the program that runs a study's activities in turn), when there is one, otherwise the recording program. Every program that records during the session writes it unchanged. Event streams scope events to a session through the `bdm:session_id` context extension, whose value is this UUID.
+Because it restarts per agent, session_index is an *ordinal*, not an identifier: `session_index = 2` recurs for every agent with two or more sessions. A session's global identity is `session_uuid`—a UUID (RFC 9562) defined in the [Response table](/spec/trial/response.qmd). It is assigned once, by whatever starts the session: the study runner (the program that runs a study's activities in turn), when there is one, otherwise the recording program. Every program that records during the session writes it unchanged. Event streams scope events to a session through the `bdm:session_uuid` context extension, whose value is this UUID.
 :::
 
-`runtime_id`
-: Identifies an *activity run*: one execution of one activity by one agent, with restarts counted as separate runs. It is not an ordinal—it does not count anything—but an identifier assigned by the recording engine, and it appears in every trial table as well as on every line of the event stream. Because the identifiers below are unique only within a run, `runtime_id` is what makes them unambiguous across a dataset: the dataset-wide key for a response is the pair (`runtime_id`, `response_id`). The runs themselves are listed in the agent's `studyflow_log.csv` (see [Studyflows](/spec/studyflows.qmd)).
+`run_id`
+: Identifies a *run*: one execution of one activity by one agent, with restarts counted as separate runs. It is not an ordinal—it does not count anything—but an identifier assigned by the recording engine, and it appears in every trial table as well as on every line of the event stream. Because identifiers such as `response_id` are unique only within a run, `run_id` is what makes them unambiguous across a dataset: the dataset-wide key for a Response row is the pair (`run_id`, `response_id`). The runs themselves are listed in the agent's `studyflow_log.csv` (see [Studyflows](/spec/studyflows.qmd)).
 
 `response_index`
 : Agents emit responses. These may be complex sequences of inputs (e.g., typing an answer) that are interpreted within a study as a meaningful unit of observation.
@@ -42,9 +42,9 @@ An agent will emit responses over the course of their participation in the study
 :::
 
 
-`episode_index`
-: Refers to successive, mutually exclusive time periods within a specific agent's experience within a study.
-While episode_index is often redundant with response_index, there are cases where they are not. For example, in some multitask settings an agent may emit two distinct responses (approximately) at the same time (or within the same "trial"); each of these responses would have its own index but because they occurred at the same time they would be associated to the same episode_index value.
+`timebin_index`
+: Refers to successive, mutually exclusive bins of time (time bins) within a specific agent's experience within a study.
+While timebin_index is often redundant with response_index, there are cases where they are not. For example, in some multitask settings an agent may emit two distinct responses (approximately) at the same time (or within the same "trial"); each of these responses would have its own index but because they occurred at the same time they would be associated to the same timebin_index value.
 
 `activity_index`
 : It is common for agents to engage in multiple sequential activities during a session (e.g., first complete a demographics questionnaire, then a cognitive test, then a debrief questionnaire). In such cases it is useful to index each activity to keep track of their order. activity_index indexes activities within session_index: the first activity an agent reaches in each session has `activity_index = 1`, and each activity reached after it takes the next number. The pair (`session_index`, `activity_index`) therefore orders all of an agent's activities, and the number of activities an agent did is the count of their activities over all sessions.
@@ -53,7 +53,7 @@ While episode_index is often redundant with response_index, there are cases wher
 A restart after an interruption is a new run of the same activity: it keeps the activity's `activity_index`, and its `attempt` (in the agent's `studyflow_log.csv`) is one higher. A planned repetition, such as a pass of a loop in the study or the same task scheduled twice, is a new activity: it takes the next `activity_index`, and its `attempt` is 1. A restart happens within a session; an activity taken up again in a later session is a new activity of that session.
 :::
 
-The next group of indices are tied to specific activities and are thus nested within activities (and agents); `block_index` and `trial_index` count within a run of the activity (see `runtime_id`).
+The next group of indices are tied to specific activities and are thus nested within activities (and agents); `block_index` and `trial_index` count within a run of the activity (see `run_id`).
 
 `block_index`
 : An activity may consist of several blocks, i.e., groups of trials or questions. In a cognitive test for example, an agent may be asked to complete 4 blocks of 50 "trials" where each block is separated by a short break. In a questionnaire, multiple questions may be displayed at once on the screen or page. block_index refers to such groups of responses. It counts, from 1, every block that starts in a run, of any `block_type` (instruction blocks included), in the order the blocks start; it starts again from 1 in each run, a restarted run included. A replayed block is a new block: it takes the next number and keeps its `block_name`.
@@ -67,7 +67,7 @@ Rows in which the agent reads messages (an instruction screen, a re-opening of t
 
 `trial_index`
 : We use the term trial to mean instances of a particular statistical experiment. trial_index are nested within task_index (and within the run).
-When multiple tasks are performed within a run, each task has its own trial counter. The rows in which the agent reads messages (`task_index` 0) have a counter of their own in every run, from one. episode_index indicates which trials occurred at the same time.
+When multiple tasks are performed within a run, each task has its own trial counter. The rows in which the agent reads messages (`task_index` 0) have a counter of their own in every run, from one. timebin_index indicates which trials occurred at the same time.
 The first trial of a task in a run has a trial_index of one; at the end of the run, the maximum value of trial_index reflects the total number of trials of that task in the run (i.e., trial_index is continuously incremented during a run and is not reset each time a new block starts). A restarted run counts its trials from one again.
 
 `stimulus_index`

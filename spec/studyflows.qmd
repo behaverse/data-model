@@ -40,15 +40,15 @@ Together both types of files make an agent's path auditable: the design states (
 
 ## The run log (`studyflow_log.csv`)
 
-`studyflow_log.csv` is the **run log**: one row per *activity run*, where a run is a single execution of one activity by one agent. Restarting an activity produces another run, and therefore another row. It is defined by the `StudyflowLog` table of the trial schema—see the [field-by-field reference](/spec/trial/studyflow-log.qmd). The pair of names states the pairing plainly: `studyflow.xml` defines the study—the process agents move through—and `studyflow_log.csv` records what happened to a particular agent as they did.
+`studyflow_log.csv` is the **run log**: one row per *run*, where a run is a single execution of one activity by one agent. Restarting an activity produces another run, and therefore another row. It is defined by the `StudyflowLog` table of the trial schema—see the [field-by-field reference](/spec/trial/studyflow-log.qmd). The pair of names states the pairing plainly: `studyflow.xml` defines the study—the process agents move through—and `studyflow_log.csv` records what happened to a particular agent as they did.
 
 Each row records:
 
-- **which run it was**—`runtime_id`, the identifier every other table uses to refer back to this run, together with `attempt`, `instrument_repetition`, and `timeline_repetition`;
-- **where it sits in the study**—`agent_id`, `session_index`, `session_uuid`, `activity_index`, `instrument_id`, and `timeline_id`;
+- **which run it was**—`run_id`, the identifier every other table uses to refer back to this run, together with `attempt` and `instrument_repetition`;
+- **where it sits in the study**—`agent_id`, `session_index`, `session_uuid`, `activity_index`, and `instrument_id`;
 - **how it went**—`status` and, where relevant, `abandon_reason`;
 - **when it happened**—`start_datetime`, `end_datetime`, and `anchor_datetime`, the point that ties the run's monotonic clock to wall-clock time.
 
 Because a run that was started and abandoned before producing any data still gets a row, the run log is what makes incomplete participation visible. A dataset's data files show only the runs that produced data; `studyflow_log.csv` shows every run that was begun, which is what tells a reader whether a missing activity was skipped, abandoned, or never assigned.
 
-`runtime_id` is also what makes local identifiers unambiguous. Identifiers such as `response_id` are unique only *within* a run, so the dataset-wide key for a row is the pair `(runtime_id, response_id)`.
+`run_id` is also what makes local identifiers unambiguous. Identifiers such as `response_id` are unique only *within* a run, so the dataset-wide key for a Response row is the pair `(run_id, response_id)`.
