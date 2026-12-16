@@ -210,14 +210,11 @@ job
 : refers to the high level description of the activity the subject is expected to perform. The job is typically described in the instructions (e.g., "your job is to classify these images in one of two categories"). Within job we distinguish `job_type`, which typically takes the form of a verb (e.g., "classify", "sort") and `job_description`, which adds nouns to that verb (e.g., "classify even/odd numbers", "sort by color").
 
 instrument
-: refers to the code or material that is used to present stimuli to subjects and record responses. For example, in questionnaire-based studies, instrument would refer to specific questionnaires (e.g., BISBAS) while in computer-based assessments, it would refer to the specific cognitive test (e.g., NBack). We distinguish `instrument_name` which provides a short name of the instrument (e.g., BISBAS) and `instrument_id` which provides more detailed information about the specific version or instance of that instrument (e.g., BISBAS_v1.2023) which may be linked to additional data about that instrument (e.g., a link to view the instrument) in the *Instruments* table.
+: refers to the code or material that is used to present stimuli to subjects and record responses, configured as the subjects meet it. For example, in questionnaire-based studies, instrument would refer to specific questionnaires (e.g., BISBAS) while in computer-based assessments, it would refer to a specific configuration of a cognitive test (e.g., the N-back test with N = 3 and letters). A change that subjects can see makes a new instrument: the N-back test with N = 2 and digits is another instrument of the same task family, the test an instrument configures, as its battery or laboratory names it (e.g., `NBack`). Each instrument is identified by its `instrument_id` and described by its file, `instruments/<instrument_id>.yaml`, which gives its name for people (`name`) and, unless it holds only instructions, its task family (`task_family`).
 
 :::{.callout-note appearance="simple"}
 A paradigm refers to a family of instruments.
 :::
-
-timeline
-: some instruments are not static but rather generate trials based on specific parameters implemented in computer code. We use the term "timeline" to refer to that set of parameters (or configuration file of the instrument). For example, one timeline of the N-back instrument might use N = 3 with letters while another could use the same N-back instrument using N = 2 with digits.
 
 task
 : refers to a particular mapping between a specific stimulus set and a specific response set (and oftentimes an evaluation function which may indicate if that response was correct or incorrect for example). Note that both stimulus and response sets may be empty as in resting state tasks and sometimes only the response set is empty, as when hearing instructions. The definition of a specific task determines the meaning of a "trial" in an experiment and the structure of the resulting data tables.
@@ -228,7 +225,7 @@ activity
 : refers to the experience of a subject engaged in an instance of an instrument. For example, a subject that completes questionnaires A, B, A, C completed a total of four activities (despite using only three instruments).
 
 block
-: a timeline may comprise sub-timelines. For example, a timeline may include a practice and two test blocks. We distinguish 4 types of blocks: - instruction - tutorial - practice - test
+: an instrument may comprise several blocks. For example, an instrument may include a practice and two test blocks. We distinguish 4 types of blocks: - instruction - tutorial - practice - test
 
 ### Hierarchical structure of an experimental study
 
@@ -247,7 +244,7 @@ block
 : an activity may comprise multiple blocks that may or may not be of different types. For example, a computerized test may have an instruction block, a tutorial block and multiple test blocks.
 
 trial
-: refers to a particular instance of an experiment (in the probability theoretical sense) where the structure of the experiment is defined by the task. For example, in a particular instance of the 2-back test, a particular trial may involve showing the letters "A-B-A" and observing the response "match". A timeline may combine multiple tasks (e.g., in a task-switching experiment) and for each task, there would be many trials (to support statistical inference).
+: refers to a particular instance of an experiment (in the probability theoretical sense) where the structure of the experiment is defined by the task. For example, in a particular instance of the 2-back test, a particular trial may involve showing the letters "A-B-A" and observing the response "match". An instrument may combine multiple tasks (e.g., in a task-switching experiment) and for each task, there would be many trials (to support statistical inference).
 
 response
 : refers to the meaningful behavioral unit emitted by a subject on a given trial. The response constitutes the actual observation or behavioral measurement in the dataset.
@@ -353,7 +350,7 @@ Below we cover the main temporal suffixes for both events and durations.
 
 \*\_datetime
 
-: indicates a date and a time in a (somewhat) absolute sense for an event; datetime variables are expected to be in a specific format (see below). For example the start datetime of a timeline may be `2009-10-31T01:48:52.512Z`. Note that we use `*_datetime` rather than `* _date_time` because `date_time` may incorrectly suggest that `time` is a feature of `date` (e.g., `start_datetime` is less ambiguous than `start_date_time` which could be read as `(start_)date_time` or `(start_date)_time)`.
+: indicates a date and a time in a (somewhat) absolute sense for an event; datetime variables are expected to be in a specific format (see below). For example the start datetime of a run may be `2009-10-31T01:48:52.512Z`. Note that we use `*_datetime` rather than `* _date_time` because `date_time` may incorrectly suggest that `time` is a feature of `date` (e.g., `start_datetime` is less ambiguous than `start_date_time` which could be read as `(start_)date_time` or `(start_date)_time)`.
 
 \*\_onset
 

@@ -36,7 +36,7 @@ dataset/
 
 2. The `agents.csv` file contains information about the agents in the dataset (human participants and artificial ones alike). It is a CSV file with one row per agent and columns for attributes.
 
-3. The `instruments/` folder contains one YAML file per instrument (task, instruction, or questionnaire), named after the instrument's identifier, e.g., `instruments/DigitSpan.yaml`. The file describes the instrument the same for every agent: its parameters, its blocks, and the instruction messages it presents.
+3. The `instruments/` folder contains one YAML file per instrument (cognitive test, instruction, or questionnaire), named after the instrument's identifier, e.g., `instruments/DigitSpan.yaml`. The file describes the instrument the same for every agent: its parameters, its blocks, and the instruction messages it presents.
 
 4. The `data/` folder contains the data files. Within this folder, there is one folder per agent (human or machine participants of the study). The folder tree makes the data easy to browse and to select from.
 
@@ -49,7 +49,7 @@ The `data/` folder contains the data files. Within this folder, data files are o
 - the `data/<AGENT>/<SESSION>/` folder contains the data for a single session. Each session folder can contain multiple activities.
 - The `data/<AGENT>/<SESSION>/<ACTIVITY>/` are activity folders. Activities are the cognitive tests, questionnaires, or other data collection instruments used in the study. Each activity folder is named after the identifier of its instrument and contains the data files of one or more runs (a run is one execution of an activity by an agent; a restart is a new run, see [Indexing things](/spec/conventions/indexing.qmd)). When a session has two activities with the same instrument (e.g., the same test scheduled twice), the folder contains the data files of both.
 
-Here is an example `data/` folder of a dataset of three agents, each with two sessions, and each session with two activities (`UFOV` and `DigitSpan`):
+Here is an example `data/` folder of a dataset of three agents, each with two sessions, and each session with two activities (`UFOV_01` and `DigitSpan`):
 
 ```{.default .file-tree}
 ...
@@ -57,31 +57,31 @@ data/
 ├── agent_1/
 │   ├── studyflow_log.csv
 │   ├── session_1/
-│   │   ├── UFOV/
+│   │   ├── UFOV_01/
 │   │   │   └── ...
 │   │   └── DigitSpan/
 │   │       └── ...
 │   └── session_2/
-│       ├── UFOV/
+│       ├── UFOV_01/
 │       │   └── ...
 │       └── DigitSpan/
 │           └── ...
 ├── agent_2/
 │   ├── studyflow_log.csv
 │   └── session_1/
-│       ├── UFOV/
+│       ├── UFOV_01/
 │       │   └── ...
 │       └── DigitSpan/
 │           └── ...
 └── agent_3/
     ├── studyflow_log.csv
     ├── session_1/
-    │   ├── UFOV/
+    │   ├── UFOV_01/
     │   │   └── ...
     │   └── DigitSpan/
     │       └── ...
     └── session_2/
-        ├── UFOV/
+        ├── UFOV_01/
         │   └── ...
         └── DigitSpan/
             └── ...
@@ -92,7 +92,7 @@ Note that:
 - Each agent has a folder named `agent_<ID>`, where `<ID>` is a zero-padded number that indexes the agent within the dataset (`agent_001`, `agent_002`, …; three digits by default). BDM uses `agent_<ID>` for all datasets, whether the agents are humans, animals, or computational models (see [Naming things](/spec/conventions/naming.qmd)).
 - The `studyflow_log.csv` file contains the order and metadata of the all activities for the agent.
 - Each session has a folder named `session_<N>` where `<N>` is the agent's session number (its `session_index`). Session numbering is nested within agents—it restarts at 1 for each agent—so `session_1` for `agent_1` and `session_1` for `agent_2` are different sessions that simply came first for their respective agents. A session's dataset-wide identity is its `session_uuid` (see [Indexing things](/spec/conventions/indexing.qmd)).
-- Each instrument used in a session has a folder named `<AGENT>/<SESSION>/<ACTIVITY>/` where `<ACTIVITY>` is the identifier of the instrument (its `instrument_id`). In the example, the activity folders are `UFOV` and `DigitSpan`. For each activity, there is an instrument file in the `instruments/` folder named after that identifier.
+- Each instrument used in a session has a folder named `<AGENT>/<SESSION>/<ACTIVITY>/` where `<ACTIVITY>` is the identifier of the instrument (its `instrument_id`). In the example, the activity folders are `UFOV_01` and `DigitSpan`. For each instrument, there is a file in the `instruments/` folder named after its identifier.
 - The folder tree is a convenience, not the source of truth. Unlike directory-partitioning schemes such as Hive or Arrow, where the path *carries* the partition keys and the files omit them, every BDM data file states its own scope: the columns identifying the agent, session, and run are present in the file itself. A file therefore remains interpretable when it is moved, copied, or loaded on its own, and the same data can be exported into a different layout without loss.
 
 ## Levels of data
@@ -100,7 +100,7 @@ Note that:
 BDM organizes data in three levels: events, trials, and models. Each level of data is represented by a different type of file.
 
 Events & Timeseries
-: Events are the lowest level of data in BDM. They represent the raw data collected during an activity. For example, in a `DigitSpan` activity, an event might be a single digit the agent has to remember and the timestamp when the digit was presented. Events are stored in the `events.ndjson` file (optionally compressed to `.ndjson.gz`) within the activity folder—one event object per line, each carrying the `bdm:runtime_id` of the run that produced it. See the [Events data guide](7-events-data.qmd) for details.
+: Events are the lowest level of data in BDM. They represent the raw data collected during an activity. For example, in a `DigitSpan` activity, an event might be a single digit the agent has to remember and the timestamp when the digit was presented. Events are stored in the `events.ndjson` file (optionally compressed to `.ndjson.gz`) within the activity folder—one event object per line, each carrying the `bdm:run_id` of the run that produced it. See the [Events data guide](7-events-data.qmd) for details.
 
 Trials
 : Trials are a higher level aggregates of data that represent single interactions within an activity, accompanied by the agent's response and the experimenter's interpretation of that response. For example, in a `DigitSpan` activity, a trial might be a sequence of digits the agent has to remember. Trials are stored in the `response.csv` file within the activity folder along with the supporting tables for stimuli and options.
@@ -122,23 +122,21 @@ Within the activity folders, you will find the data files collected during the a
 ...
 DigitSpan/
 ├── response.csv
-├── response.csv
 ├── stimulus.csv
-├── stimulus.csv
-├── option.csv
 └── option.csv
 ```
 
-- The `response.csv` file contains the trial data collected during the `DigitSpan` activity. If the agent ran the activity more than once, every run is in this same file: each row carries the `runtime_id` of the run that produced it and an `attempt` number.
+- The `response.csv` file contains the trial data collected during the `DigitSpan` activity. If the agent ran the activity more than once, every run is in this same file: each row carries the `run_id` of the run that produced it and an `attempt` number.
 - The runs themselves—including any that were started and abandoned before producing data—are listed in the agent's `studyflow_log.csv`.
 
 ## Instruments
 
-The `instruments/` folder contains the instrument files. Each instrument file, `instruments/<instrument_id>.yaml`, describes the instrument: its name, the languages it is available in, its blocks in the order it presents them, with the parameters of each block of trials, and its instruction messages, with their texts in each language. The [instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/README.md) specifies its keys. Here is an example of a `UFOV` instrument file:
+The `instruments/` folder contains the instrument files. Each instrument file, `instruments/<instrument_id>.yaml`, describes the instrument: its name, the languages it is available in, its blocks in the order it presents them, with the parameters of each block of trials, and its instruction messages, with their texts in each language. The [instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/README.md) specifies its keys. Here is the file of `UFOV_01`, an instrument of the UFOV task family:
 
 ```{.default .file .yaml}
-instrument_id: "UFOV"
-name: "Useful Field of View"
+instrument_id: "UFOV_01"
+name: "Useful Field of View, three subtests"
+task_family: "UFOV"
 description: |
   The Useful Field of View (UFOV) test is a measure of visual attention. The test consists of three subtests: processing speed, divided attention, and selective attention.
 languages: ["en"]
@@ -166,4 +164,4 @@ instructions:
         - {version: 1, text: "Name the vehicle shown at the center of the screen."}
 ```
 
-Each block's `name` is the `block_name` of its rows in the trial data, and its `parameters` are the values applied to its trials. The instruction block shows one screen, with the message listed under `instructions`. How instructions are written and recorded is described on the [Instructions](/spec/instructions.qmd) page.
+`task_family` is the task's identifier, as its battery or laboratory gives it (`UFOV`). A configuration of the UFOV task family that differs in its parameters is another instrument, with its own `instrument_id` and its own file. Each block's `name` is the `block_name` of its rows in the trial data, and its `parameters` are the values applied to its trials. The instruction block shows one screen, with the message listed under `instructions`. How instructions are written and recorded is described on the [Instructions](/spec/instructions.qmd) page.
