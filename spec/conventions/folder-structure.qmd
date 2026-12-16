@@ -9,6 +9,7 @@ code-annotations: below
 aliases:
   - /spec/general/dataset-structure.html
   - /explanations/files-and-folders.html
+  - /spec/trial/instrument.html
 ---
 
 In its current form, a BDM-compatible dataset is a folder that contain data and all relevant information needed to make sense of that data. The name of the folder is the name of the dataset. Here is the structure of an example of dataset:
@@ -75,7 +76,7 @@ dataset/                          # <1>
 
 13. **Source tables** (optional): The features of the stimuli, or of the options, that come from one source—the generator or set named in the `source` column of the Stimulus or Option table—are in `stimuli/<source>.csv` or `options/<source>.csv`, beside `stimulus.csv` and `option.csv`: one row per distinct stimulus or option of the run, one column per feature. See *Source tables* in the [trial schema's README](https://github.com/behaverse/schemas/blob/main/trial/README.md#source-tables).
 
-14. **Event stream** (optional): The raw events recorded during the activity, stored as `events.ndjson` (optionally compressed to `.ndjson.gz`)—one event object per line, each carrying the `bdm:runtime_id` of the run it belongs to. See [Raw acquisition data](#raw-acquisition-data-events-and-timeseries) below.
+14. **Event stream** (optional): The raw events recorded during the activity, stored as `events.ndjson` (optionally compressed to `.ndjson.gz`)—one event object per line, each carrying the `bdm:run_id` of the run it belongs to. See [Raw acquisition data](#raw-acquisition-data-events-and-timeseries) below.
 
 15. **Timeseries** (optional): Continuous signals (mouse trajectories, gaze, EEG, …) recorded during the activity: a payload file in a domain-appropriate format plus its metadata sidecar named `<payload-filename>.timeseries.json`, both in the activity folder.
 
@@ -83,7 +84,7 @@ dataset/                          # <1>
 
 ## The folder tree is a view, not the key
 
-The layout above makes a dataset easy to browse and to select from, but the path is not what makes a file interpretable. Every BDM data file carries the scoping it needs in its own columns: which agent, which session, and—through `runtime_id`—which run produced each row. This is why `runtime_id` is repeated in every table rather than left implicit in the folder name.
+The layout above makes a dataset easy to browse and to select from, but the path is not what makes a file interpretable. Every BDM data file carries the scoping it needs in its own columns: which agent, which session, and—through `run_id`—which run produced each row. This is why `run_id` is repeated in every table rather than left implicit in the folder name.
 
 The practical consequence is that a file does not lose its meaning when it is moved, copied, or opened on its own, and the same data can be exported into a different layout without loss. This differs from directory-partitioning schemes such as Hive or Arrow, where the partition keys live in the path and are deliberately omitted from the files. In BDM the tree is a *view* of the data; the long-term model is a catalog that can export this layout, among others.
 
@@ -101,7 +102,7 @@ A recording engine produces one recording per run—one execution of one activit
 | The engine records… | …which lands in the dataset as |
 |---|---|
 | the agent's identity (`agent_id`) | the `agent_{x}/` folder, plus a row in `agents.csv` mapping `agent_index` to `agent_id` |
-| the session | the `session_{n}/` folder—`session_index` is the per-agent ordinal; `session_uuid` is the session's global identity, carried in the trial tables and in event streams as the `bdm:session_id` context extension |
+| the session | the `session_{n}/` folder—`session_index` is the per-agent ordinal; `session_uuid` is the session's global identity, carried in the Response table and the run log, and in event streams as the `bdm:session_uuid` context extension |
 | the instrument (`instrument_id`) | the `<activity>/` folder, named after the instrument's identifier, `instrument_id` (which has a matching file in `instruments/`) |
 | the derived trial data | the activity's CSVs: `response.csv` and its supporting tables (`stimulus.csv`, `option.csv`, `input.csv`, …) |
 | the raw event stream | `events.ndjson[.gz]` beside those CSVs |
