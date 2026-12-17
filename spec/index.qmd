@@ -47,6 +47,9 @@ Behaverse Data Model (BDM) is a dataset structure designed to capture everything
 [**Studyflows**](studyflows.qmd)
 : Describe the study protocol and the sequence of activities that agents are exposed to.
 
+[**Instruments**](instruments.qmd)
+: Describe each instrument used in a study: its identity, its blocks, and the conditions that end them.
+
 [**Instructions**](instructions.qmd)
 : Provide additional guidance and help about tasks presented to agents in a study.
 

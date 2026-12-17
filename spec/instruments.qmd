@@ -1,0 +1,132 @@
+---
+title: Instruments
+subtitle: The file that describes each instrument a dataset used
+aliases:
+  - /spec/trial/instrument.html
+---
+
+An **instrument** is the code or material that presents stimuli to agents and records their responses, configured as the agents meet it, such as a questionnaire or one configuration of a cognitive test (see [instrument](/spec/conventions/naming.qmd) in the naming conventions). A BDM dataset keeps one file for each instrument it used, in its `instruments/` folder, named after the instrument's identifier: `instruments/<instrument_id>.yaml` (see [Folder structure](/spec/conventions/folder-structure.qmd)). The file describes the instrument the same for every agent: its identity, the languages it is available in, its instruction messages, and its blocks in order, with their parameters and the conditions that end them. What each agent did and saw is recorded in the [trial tables](/spec/trial/index.qmd), several of which, such as the run log and the Response table, name the instrument by its `instrument_id`.
+
+The [instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/README.md) specifies every key of the file. This page presents the file and its main keys; the schema's documentation gives each key in full, except `trial` and `generators`, which it gives in outline (see [Parts left to a later version](#parts-left-to-a-later-version)).
+
+## An example
+
+Here is part of the file of `XCIT_MOT_02`, a multiple-object-tracking instrument, abridged from the [schema's example](https://github.com/behaverse/schemas/blob/main/instrument/examples/XCIT_MOT_02.yaml). It holds the instrument's identity, its languages, the instrument it continues, its practice and main blocks of trials, the outline of its trial, and the generator the main block uses. The instrument's `name`, `version`, trial, and generator are illustrative. The example's instruction block, its messages, and two custom keys are left out here; the [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page describes the instruction block and the messages.
+
+```yaml
+instrument_id: "XCIT_MOT_02"
+name: "Multiple object tracking, pick every target"
+task_family: "MOT"
+version: 1
+expected_duration: 660
+languages: ["en", "fr", "fr-x-informal"]
+fallback:
+  fr-x-informal: ["fr", "en"]
+continues: ["XCIT_MOT_01"]
+blocks:
+  - name: "practice"
+    type: "practice"
+    feedback: true
+    parameters:
+      target_count: 2
+      item_count: 16
+      tracking_duration: 6.0
+      dot_speed: 14.0272
+    exit:
+      - trial_count: 3
+    custom_generated_trial_count: 3
+  - name: "main"
+    type: "test"
+    feedback: true
+    generators: ["staircase_target_count"]
+    parameters:
+      target_count: 3
+      item_count: 16
+      tracking_duration: 6.0
+      dot_speed: 17.3135
+    exit:
+      - trial_count: 50
+      - window_duration: 900
+trial:
+  - {stimulus: dots, depends_on: [item_count, dot_speed]}
+  - {stimulus: targets_cued, depends_on: [target_count], discloses: [targets]}
+  - {stimulus: tracking, visible_at_response: false}
+  - {options: dots, option_count: 16}
+  - repeat: target_count
+    do:
+      - {response: pick, via: "one click on a dot"}
+  - {feedback: mark, discloses: [evaluation]}
+generators:
+  staircase_target_count:
+    applies: across_trials
+    produces:
+      target_count: {sampling: adaptive, depends_on: [previous.target_count, previous.evaluation], via: "one up after two correct, one down after an error"}
+    parameters:
+      step: {scope: generator, type: count}
+```
+
+## The instrument's identity
+
+The first keys of the file say which instrument it describes. Only `instrument_id` and `name` are required.
+
+| Key | Holds |
+|---|---|
+| `instrument_id` | The instrument's identifier, as every `instrument_id` column of the dataset writes it. It equals the file's name without `.yaml`. |
+| `name` | The instrument's name for people (e.g., "Multiple object tracking, pick every target"). It names neither the task nor the program that plays it. |
+| `task_family` | The test the instrument configures, as its battery or laboratory names it (e.g., `MOT`). It is absent for an instrument that holds only instructions, such as a study-level instruction. |
+| `version` | The revision of the instrument's definition. A revision changes nothing an agent sees: a change an agent can see, other than a new version of a message, makes a new instrument, with a new `instrument_id`. |
+| `description` | What the instrument is, in words. |
+| `link` | Where more about the instrument is published. |
+| `expected_duration` | How long the instrument is expected to take one agent, in seconds. |
+
+Three more keys concern the instrument's messages and the languages they are written in. `languages` lists the language tags the instrument is available in, and `fallback` gives the order in which other tags are read when a text is missing under the requested tag. `instructions` lists every message the instrument can present, with its text in each language. The [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page describes the three.
+
+## Blocks
+
+The key `blocks` lists the instrument's blocks in the order the instrument presents them. Each block has a `name`, which the rows of the [Response table](/spec/trial/response.qmd) carry in their `block_name` column, and a `type`, one of the block types of the trial tables (`instruction`, `tutorial`, `practice`, `test`), a list that is not closed. A block is one of two kinds, and its keys, not its type, decide which:
+
+- **An instruction block** gives its screens in order (`screens`, or `faces` where they differ between the instrument's two forms; see [Two forms of one instrument](#two-forms-of-one-instrument)), each listing the messages it shows and the role or roles each message plays on it. The [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page describes these screens.
+- **A block of trials** has neither `screens` nor `faces` (see [Two forms of one instrument](#two-forms-of-one-instrument)). It may give the values that apply to its trials (`parameters`) and whether the agent is told after each trial how the response was judged (`feedback`). It may also give the conditions that end it (`exit`) and the generators that produce the values its trials vary (`generators`).
+
+### Parameters
+
+The key `parameters` maps a parameter's name to its value, such as a number, a text, or a list. At the top level of the file, it gives values for every block of trials; a block's own `parameters` replace the top-level value of the same name for that block. A parameter that sets a value BDM records takes the name of that column of the Response table and holds a value the column accepts: the time allowed to respond is `response_window_duration`, in seconds. The other parameters of a task are named by the battery or laboratory that defines the task, as `target_count` and `dot_speed` are in the example.
+
+### Exit conditions
+
+The key `exit` lists the conditions that end a block of trials. They are checked in order after each trial, and the first one met ends the block. Each condition is one of six keys:
+
+| Key | The block ends after |
+|---|---|
+| `trial_count` | this many trials |
+| `success_count` | this many trials whose response was judged a success |
+| `failure_count` | this many trials whose response was judged a failure |
+| `consecutive_failure_count` | this many failures in a row |
+| `completed_trial_count` | this many trials in which every response was given |
+| `window_duration` | this many seconds, counted from the start of the block |
+
+In the example, the main block ends after 50 trials, or after 900 seconds if that comes first. A block of trials without `exit` ends when its trials run out.
+
+## Two forms of one instrument
+
+An instrument can be presented in two forms: `standalone`, when it runs alone, and `continued`, when it runs right after one of the instruments listed under its key `continues`, in the same session. In the schema's example, the instruction block that opens the practice shows three screens when `XCIT_MOT_02` runs alone, and only the last of them when it runs right after `XCIT_MOT_01`. The file gives each difference between the two forms in one of two ways:
+
+- **An instruction block whose screens differ** between the two forms gives the screens of each form under `faces`, in place of `screens`.
+- **A block presented only when the instrument runs alone** carries `standalone_only`, set to `true`.
+
+## Parts left to a later version
+
+This version of the instrument schema checks two keys in outline only, and their full form will follow in a later version:
+
+- **`trial`** describes a trial as a list of events in order, each of one of six kinds (instruction, stimulus, options, response, outcome, and feedback), and of control items such as `repeat`, which this version accepts unchecked. An event may say what its content depends on (`depends_on`), how in a few words (`via`), and which hidden fact it makes known to the agent (`discloses`).
+- **`generators`** describes how values are produced within a trial or across trials. Each generator says whether it applies within a trial or across trials (`applies`) and which values it produces (`produces`); a block names the generators it uses.
+
+## Keys of a dataset's own
+
+A file may carry keys that BDM does not define, named `custom_` followed by a name that follows BDM's [naming conventions](/spec/conventions/naming.qmd), such as `custom_generated_trial_count` in the example. Any other key that BDM does not define is an error, so a misspelled key is caught. This is the rule BDM applies to the columns of its tables (see [Custom columns](/spec/extensions/index.qmd#custom-columns)).
+
+The prefix does not apply in two cases. A mapping keyed by names or by language tags accepts any name or tag: `parameters` and the top-level `generators` are keyed by names, and `fallback` and a message's `content` by language tags. The events of `trial` and the entries of the top-level `generators`, which this version checks in outline only, accept other keys unchecked.
+
+## Checking a file
+
+The instrument schema is published as a JSON Schema, which any validator that reads YAML into JSON can apply to a file. For production use, a version of it is pinned, such as `https://behaverse.org/schemas/instrument/versions/v26.1217/schema.json`. Some rules need more than one place of the file, the file's name, or another family's schema, such as a screen naming a message the file does not hold, or an `instrument_id` that differs from the file's name. The script [`check_instrument.py`](https://github.com/behaverse/schemas/blob/main/scripts/check_instrument.py) of the schemas repository checks a file against the schema and then against these rules.
