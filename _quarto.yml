@@ -130,6 +130,7 @@ website:
         - section: "Study artifacts"
           contents:
             - spec/studyflows.qmd
+            - spec/instruments.qmd
             - spec/instructions.qmd
             - spec/questionnaires.qmd
         - text: "Extensions"
