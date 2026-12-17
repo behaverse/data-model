@@ -23,13 +23,13 @@ vocabulary:
 # `aliases` (optional): pre-generation URLs the generated index page must keep alive.
 pins:
   trial:
-    version: Unreleased
+    version: v26.1217
   event:
-    version: Unreleased
+    version: v26.1217
   timeseries:
-    version: Unreleased
+    version: v26.1217
     aliases: ["/spec/timeseries.html"]
   agents:
     version: v26.1212
   devices:
-    version: Unreleased
+    version: v26.1217
