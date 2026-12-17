@@ -113,7 +113,7 @@ The main block of the example ends after 50 trials, or after 900 seconds if that
 
 ## Standalone and continued presentation
 
-An instrument can be presented in two forms. The `standalone` form is the instrument presented on its own. The `continued` form is the instrument presented immediately after one of the instruments listed in its `continues` key, in the same session. The example of the instrument schema has an instruction block before the practice that contains three screens for the standalone form of `XCIT_MOT_02`, and only the last of them for its continued form, presented immediately after `XCIT_MOT_01`. The instrument file has two keys for the differences between the two forms:
+An instrument can be presented in two forms. The `standalone` form is the instrument presented on its own. The `continued` form is the instrument presented immediately after one of the instruments listed in its `continues` key, in the same session. The purpose of the continued form is to avoid presenting the same instructions and tutorials again to an agent who has just completed a similar instrument, such as another instrument of the same task family. The example of the instrument schema has an instruction block before the practice that contains three screens for the standalone form of `XCIT_MOT_02`, and only the last of them for its continued form, presented immediately after `XCIT_MOT_01`. The instrument file has two keys for the differences between the two forms:
 
 - **`faces`**: an instruction block whose screens differ between the two forms contains, under `faces`, one list of screens for each form, instead of `screens`.
 - **`standalone_only`**: a block that is presented only when the instrument is presented on its own has `standalone_only: true`.
