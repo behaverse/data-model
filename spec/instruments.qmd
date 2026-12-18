@@ -84,7 +84,7 @@ The following keys identify the instrument and describe it in general terms. Onl
 |---|---|
 | `instrument_id` | The instrument's identifier, the same value as in the `instrument_id` columns of the dataset's tables. It is the name of the instrument file without `.yaml`. |
 | `name` | The instrument's name, written for people (e.g., "Multiple object tracking, pick every target"). It is neither the name of the task family nor the name of the software that runs the instrument. |
-| `task_family` | The identifier of the instrument's task family, the test that the instrument is a configuration of, as its battery or laboratory names it (e.g., `MOT`). It is omitted for an instrument that consists only of instructions, such as a study-level instruction. |
+| `task_family` | The identifier of the instrument's task family, the test that the instrument is a configuration of, as its battery or laboratory names it (e.g., `MOT`). It is omitted for an instrument that consists only of instructions, such as a study-level instruction, and for one whose task specs belong to different task families. |
 | `version` | The revision of the instrument's definition. A new revision is recorded only for changes that agents do not see. Any change that agents can see, other than a new [version of a message](/spec/instructions.qmd#instructions-in-the-instruments-folder), defines a new instrument, with a new `instrument_id`. |
 | `description` | A description of the instrument in words. |
 | `link` | The address of a page with more information about the instrument. |
