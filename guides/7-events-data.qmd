@@ -40,6 +40,8 @@ Events in BDM follow an [xAPI](https://github.com/adlnet/xAPI-Spec/)-style envel
 
 The `result`, the `context`, and the `object` carry further detail in an `extensions` map. Each map takes the `bdm:` keys the [Events specification](/spec/event/index.qmd) declares for it and a program's own keys, written `custom:<name>`. `context.extensions` positions the event in the scoping hierarchy (session → activity → run → block → trial) and names the row of the Response table the event is assigned to (`bdm:response_id`).
 
+Some `bdm:` keys of `result.extensions` contain the same value as a column of the Response table. For instance, `bdm:response_confidence` on a `bdm:trial_ended` event is the confidence that the agent gave together with the response, rescaled from 0 to 1 as in the `response_confidence` column. The confidence as the agent gave it is in the event of the input, such as `bdm:current_value` on the `bdm:adjusted` event of a slider.
+
 ## How events are stored: NDJSON
 
 The canonical at-rest form of the events layer in a BDM dataset is **NDJSON** (newline-delimited JSON): one event object per line, UTF-8, append-only. The stream for an activity lives in the activity folder, beside the trial tables. Every run of that activity writes to the same file; each line carries the `bdm:run_id` of the run it belongs to:
