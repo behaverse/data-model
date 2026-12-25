@@ -85,7 +85,7 @@ Each row of the [Response table](/spec/trial/response.qmd) is one trial of one t
 | `block_task_count` | The number of tasks that the instrument asks for in the row's block, the reading task excluded. |
 | `block_multitask_type` | The same three values as `timebin_multitask_type`, for the tasks of the row's block. |
 
-Two tasks overlap in time when a trial of one begins while a trial of the other is under way, or when the two trials begin together. In a dual N-back, for instance, the auditory trial and the visual trial of a display begin together, so the time bin and the block are both `parallel`. In task switching, each time bin has one task and the tasks alternate from one time bin to the next, so `timebin_multitask_type` is `none` and `block_multitask_type` is `serial`.
+Two tasks overlap in time when a trial of one begins after a trial of the other has begun and before the response of that trial is given, or when the two trials begin together. In a dual N-back, for instance, the auditory trial and the visual trial of a display begin together, so the time bin and the block are both `parallel`. In task switching, each time bin has one task and the tasks alternate from one time bin to the next, so `timebin_multitask_type` is `none` and `block_multitask_type` is `serial`.
 
 ### Several responses in one time bin
 
