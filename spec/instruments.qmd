@@ -9,13 +9,13 @@ An **instrument** is the code or material that presents stimuli to agents and re
 
 The `instruments/` folder of a BDM dataset contains, for each instrument used in the dataset, an **instrument file**: a YAML file named after the instrument's identifier, `instruments/<instrument_id>.yaml`. The folder may also contain other material about each instrument, such as a PDF of a questionnaire or the list of the stimuli an instrument draws from (see [Folder structure](/spec/conventions/folder-structure.qmd)).
 
-The instrument file describes the instrument. It contains the instrument's identity, the languages it is available in, and its instruction messages. It also contains the instrument's blocks in order, with their parameters and the conditions that end them; the tasks whose trials the blocks present, each described by a task spec; and how the values that vary between trials are generated. A run is one execution of an activity by one agent. The [trial tables](/spec/trial/index.qmd) contain the record of what each agent did and experienced in each run. The value of `instrument_id` in each row of the [run log](/spec/trial/studyflow-log.qmd) (`studyflow_log.csv`) and of the Response table identifies the instrument used in the run that the row belongs to.
+The instrument file describes the instrument. It contains the instrument's identity, the languages it is available in, and its instruction messages. It also contains the instrument's blocks in order, with their parameters and the conditions that end them; the tasks that the blocks present, each described by a task spec; the trials in which agents do those tasks; and how the values that vary between trials are generated. A run is one execution of an activity by one agent. The [trial tables](/spec/trial/index.qmd) contain the record of what each agent did and experienced in each run. The value of `instrument_id` in each row of the [run log](/spec/trial/studyflow-log.qmd) (`studyflow_log.csv`) and of the Response table identifies the instrument used in the run that the row belongs to.
 
 The [instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/README.md) defines the keys of an instrument file. This page presents the instrument file and its main keys; the schema's documentation describes every key in detail.
 
 ## Example of an instrument file
 
-The following example is part of the instrument file of `XCIT_MOT_02`, a multiple-object-tracking instrument, shortened from the [example in the instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/examples/XCIT_MOT_02.yaml). It contains the instrument's identity, its languages, the instrument it can follow, its practice and main blocks of trials, the task spec of its one task, and the generator that the main block uses. The values of `name`, `version`, `task_specs`, and `generators` were made up for the example. The instruction block, the messages, and two custom keys of the original example are omitted here; instruction blocks and messages are described on the [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page.
+The following example is part of the instrument file of `XCIT_MOT_02`, a multiple-object-tracking instrument, shortened from the [example in the instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/examples/XCIT_MOT_02.yaml). It contains the instrument's identity, its languages, the instrument it can follow, its practice and main blocks of trials, the task spec of its one task, the trial of that task, and the generator that the main block uses. The values of `name`, `version`, `task_specs`, `trial_templates`, and `generators` were made up for the example. The instruction block, the messages, and two custom keys of the original example are omitted here; instruction blocks and messages are described on the [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page.
 
 ```yaml
 instrument_id: "XCIT_MOT_02"
@@ -52,12 +52,15 @@ blocks:
       - trial_count: 50
       - window_duration: 900
 task_specs:
-  mot:
+  - name: mot
     parameters:
       item_count: {scope: block, configures: content, type: count, description: "the number of dots."}
       dot_speed: {scope: block, configures: mechanics, type: continuous, description: "the speed at which the dots move."}
       target_count: {scope: trial, configures: condition, type: count, description: "the number of dots to track."}
       targets: {scope: trial, origin: derived, configures: content, type: list, of: targets_cued, depends_on: [item_count, target_count], via: "target_count of the item_count dots", description: "the dots to track."}
+    trial_template: mot
+trial_templates:
+  - name: mot
     trial:
       - {stimulus: dots, depends_on: [item_count, dot_speed]}
       - {stimulus: targets_cued, depends_on: [target_count], discloses: [targets]}
@@ -65,7 +68,7 @@ task_specs:
       - {options: dots, option_count: 16}
       - repeat: target_count
         do:
-          - {response: pick, via: "one click on a dot"}
+          - {response: pick, response_structure: set, via: "one click on a dot"}
       - {feedback: mark, discloses: [evaluation]}
 generators:
   staircase_target_count:
@@ -97,7 +100,7 @@ Three other keys describe the instrument's messages and their languages. `langua
 The key `blocks` lists the instrument's blocks in the order in which they are presented. Each block has a `name`, which is the value of the `block_name` column of the [Response table](/spec/trial/response.qmd) in that block's rows. Each block also has a `type`, which is one of the block types of the trial tables (`instruction`, `tutorial`, `practice`, `test`) or another label, since that list is not closed. Blocks are of two kinds, and the keys of a block, not its type, determine its kind:
 
 - **An instruction block** contains a list of screens (`screens`), in the order in which they are shown, a list of what it makes known to the agent (`discloses`), or both. Each screen lists the messages it displays and the role or roles of each message. The block contains `faces` instead of `screens` when its screens differ between the two forms of the instrument, described in [Standalone and continued presentation](#standalone-and-continued-presentation). Instruction screens are described on the [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder) page. The list `discloses` contains what the agent should do (`job`; see [Task specs](#task-specs)), or parameters of the task, such as the set of colors its trials use.
-- **A block of trials** contains none of `screens`, `faces`, and `discloses`. It may contain the name of the task spec, or the names of the task specs, whose trials it presents (`task_spec`; see [Task specs](#task-specs)), the parameter values of its trials (`parameters`) and whether agents are told after each trial how their response was judged (`feedback`). It may also contain the conditions that end the block (`exit`) and the names of the generators that produce the values that vary between trials (`generators`).
+- **A block of trials** contains none of `screens`, `faces`, and `discloses`. It may contain the name of the task spec, or the names of the task specs, whose trials it presents (`task_spec`; see [Task specs](#task-specs)). A block that presents a trial in which agents do several tasks contains the name of that trial instead (`trial_template`; see [Trials shared by several tasks](#trials-shared-by-several-tasks)). A block of trials may also contain the parameter values of its trials (`parameters`) and whether agents are told after each trial how their response was judged (`feedback`). It may also contain the conditions that end the block (`exit`) and the names of the generators that produce the values that vary between trials (`generators`).
 
 ### Parameter values
 
@@ -107,19 +110,21 @@ Two forms of a parameter value have a meaning of their own. A mapping with the k
 
 ### Conditions that end a block of trials
 
-The key `exit` lists the conditions that end a block of trials. The conditions are checked in order after each trial, and the block ends at the first condition that is met. Each condition consists of one of the following seven keys and a value:
+The key `exit` lists the conditions that end a block of trials. The conditions are checked in order after each trial, and the block ends at the first condition that is met. Each condition consists of one of the following seven keys and a value. Two of the keys count passes: a **pass** is one presentation of a trial of the instrument file to the agent, from the first event of the trial to its last (see [Events and control items of a trial](#events-and-control-items-of-a-trial)).
 
 | Key | The block ends after |
 |---|---|
-| `trial_count` | this many trials |
+| `trial_count` | this many passes |
 | `success_count` | this many trials whose response was judged a success |
 | `failure_count` | this many trials whose response was judged a failure |
 | `consecutive_failure_count` | this many failures in a row |
-| `completed_trial_count` | this many trials in which every response was given |
+| `completed_trial_count` | this many passes in which every response was given |
 | `window_duration` | this many seconds, counted from the start of the block |
 | `when` | the first trial after which the condition written under `when` holds, such as `criterion_reached`, a value that a generator of the block produces (see [Conditions written as text](#conditions-written-as-text)) |
 
-The main block of the example ends after 50 trials, or after 900 seconds if that comes first. A block of trials without `exit` ends after its last trial.
+The main block of the example ends after 50 passes, or after 900 seconds if that comes first. A block of trials without `exit` ends after its last trial.
+
+A condition with `success_count`, `failure_count`, or `consecutive_failure_count` may also contain the name of a task spec (`task_spec`; see [Task specs](#task-specs)). The condition then counts the evaluations of that task only. The name is required in a block that presents a trial in which agents do several tasks, because each of those tasks has its own evaluation.
 
 ## Standalone and continued presentation
 
@@ -128,29 +133,77 @@ An instrument can be presented in two forms. The `standalone` form is the instru
 - **`faces`**: an instruction block whose screens differ between the two forms contains, under `faces`, one list of screens for each form, instead of `screens`.
 - **`standalone_only`**: a block that is presented only when the instrument is presented on its own has `standalone_only: true`.
 
-## Description of the tasks and of generated values
+## Description of the tasks, of the trials, and of generated values
 
 ### Task specs
 
-The top-level key `task_specs` describes the tasks whose trials the instrument presents. It maps the name of each task spec to its entry. The entry of a task spec may contain what the agent should do (`job`), the declarations of the task's parameters (`parameters`), and the structure of its trial (`trial`). It may also contain what the job defines as a correct response (`expectation`) and how the response is judged (`evaluation`). An instrument with one task, such as `XCIT_MOT_02`, has one task spec. An instrument whose blocks present several tasks, such as a logical reasoning test and a self-assessment presented before and after it, has one task spec for each task. Each of its blocks of trials then names, under `task_spec`, the task spec whose trials it presents.
+The top-level key `task_specs` describes the tasks that the instrument presents. A **task** is one thing the agent is asked to do, with what makes a response correct. `task_specs` is a list, and each of its entries, a **task spec**, describes one task. The place of a task spec in the list, counted from 1, is the value of `task_index` in the rows of that task in the trial tables (see [Indexing things](/spec/conventions/indexing.qmd)).
+
+A task spec has a `name`. It may also contain what the agent should do (`job`), the declarations of the task's parameters (`parameters`), and the name of the trial in which the agent does the task alone (`trial_template`; see [Events and control items of a trial](#events-and-control-items-of-a-trial)). It may also contain what the job defines as a correct response (`expectation`) and how the response is judged (`evaluation`). An instrument with one task, such as `XCIT_MOT_02`, has one task spec. An instrument whose blocks present several tasks, such as a logical reasoning test and a self-assessment presented before and after it, has one task spec for each task. Each of its blocks of trials then names the task spec, or the task specs, whose trials it presents (`task_spec`), or the trial in which agents do several of the tasks (`trial_template`; see [Trials shared by several tasks](#trials-shared-by-several-tasks)).
+
+A block that names several task specs presents their trials in turn, as when a generator of the block interleaves them (see [Generators](#generators)). When the trials of those tasks overlap in time instead, as when a probe is answered during a trial of tracking, the block also has `block_multitask_type: parallel`.
 
 The declaration of a parameter states what the parameter belongs to (`scope`): each trial, a block, the whole run, or a generator. It also states where the parameter's value comes from (`origin`): from the instrument file or a generator, from a computation on other values, from the parameter's own value on the previous trial, or from the agent's data in earlier blocks. In the example, `item_count` has one value for each block, `target_count` has one value for each trial, which the generator produces in the main block, and `targets`, the dots to track, is computed from the other two.
 
-A file written for an earlier version of the schema describes its one task with a top-level `trial` in place of `task_specs`. The schema still accepts that key, which `task_specs` replaces.
-
 ### Events and control items of a trial
 
-The key `trial` of a task spec describes the structure of a trial, as a list of events in the order in which they occur. Each event is of one of six kinds: instruction, stimulus, options, response, outcome, or feedback. The list may also contain control items: `repeat`, which repeats events (in the example, one response per target), `if`, which presents events only when a condition holds, and `parallel`, which presents groups of events at the same time. The key `depends_on` of an event lists what the event's content is computed from. The key `via` of an event contains a short description of how (e.g., how the content is computed, or how the response is given), and the key `discloses` lists the hidden facts that the event reveals to the agent. An event may also contain a column of the [Response](/spec/trial/response.qmd), [Stimulus](/spec/trial/stimulus.qmd), or [Option](/spec/trial/option.qmd) table, such as `option_count`, with a value that is valid for that column.
+The top-level key `trial_templates` lists the trials of the instrument. Each of its entries has the `name` of a trial and the structure of that trial (`trial`). A task spec names, under `trial_template`, the trial in which the agent does its task alone, and two task specs whose trials have the same structure name the same trial. In the example, the task spec `mot` names the trial `mot`.
+
+The key `trial` describes the structure of a trial, as a list of events in the order in which they occur. Each event is of one of six kinds: instruction, stimulus, options, response, outcome, or feedback. The list may also contain control items: `repeat`, which repeats events (in the example, one click per target), `if`, which presents events only when a condition holds, and `parallel`, which presents groups of events at the same time. The key `depends_on` of an event lists what the event's content is computed from. The key `via` of an event contains a short description of how (e.g., how the content is computed, or how the response is given), and the key `discloses` lists the hidden facts that the event reveals to the agent. An event may also contain a column of the [Response](/spec/trial/response.qmd), [Stimulus](/spec/trial/stimulus.qmd), or [Option](/spec/trial/option.qmd) table, such as `option_count`, with a value that is valid for that column.
+
+A `response` event with which the agent also gives a confidence, in the same act, has the key `confidence_scale`. Its value is the scale of that confidence: either its levels in order, as words (`[guess, probably, sure]`), or its lowest and highest values, as two numbers (`[50, 100]`). The `response_confidence` column of the Response table contains the confidence rescaled from 0 to 1.
+
+### Trials shared by several tasks
+
+A **shared trial** is a trial in which the agent does two tasks or more. In an operation span, for instance, the agent verifies equations and recalls letters, and each of the two tasks has its own rule for what makes a response correct. The following shared trial is part of [an example file of the instrument schema](https://github.com/behaverse/schemas/blob/main/instrument/conformance/positive/task-specs.yaml), which also contains the task specs `verification` and `recall`:
+
+```yaml
+- name: operation_span
+  timebin_multitask_type: parallel
+  trial:
+  - repeat: set_size
+    do:
+    - stimulus: equation
+    - options: true_false
+    - response: verification
+      task_spec: verification
+    - stimulus: letter
+      visible_at_response: false
+  - options: letter_grid
+  - response: recall
+    task_spec: recall
+```
+
+A shared trial differs from a trial with one task in four ways:
+
+1. Each `response` event of a shared trial names, under `task_spec`, the task spec of the task that the response belongs to.
+2. The entry of a shared trial has the key `timebin_multitask_type`. Its value is `parallel` when at least two of the tasks overlap in time, and `serial` when none of them do. In the operation span the value is `parallel`, because the recall begins with the first letter and the later verifications are given before the response of the recall.
+3. A block presents a shared trial by naming it under `trial_template`, and no task spec names it.
+4. Each task of a shared trial has its own `job`, `expectation`, and `evaluation`, in its task spec. In the shared trial, a name that refers to one of the three is therefore written with the name of the task spec in front, such as `recall.evaluation` (see [Conditions written as text](#conditions-written-as-text)).
+
+### Rows, stages, and components of a response
+
+The instrument file determines how the responses of a pass are recorded in the [trial tables](/spec/trial/index.qmd). Each row of the Response table is one trial of one task. One pass therefore produces one row or several, and the rows of one pass have the same `timebin_index`. Three rules apply:
+
+1. A response to a `response` event is one row of the Response table, a trial of the event's task, unless one of the next two rules applies. A `response` event under `repeat` produces one row at each repetition. For instance, a pass through the operation span with three equations produces three rows of the task `verification` and one row of the task `recall`.
+2. A **stage** is one of several responses that a task judges together. A `response` event is a stage when the task spec lists the name of the event under `subtrials`. The stages of one pass are one row of the Response table, and each stage is a row of the [Subtrial table](/spec/trial/subtrial.qmd). For instance, the task spec of the [two-step task](https://github.com/behaverse/schemas/blob/main/instrument/examples/two_step_kool2016.yaml) in the instrument schema lists its two choices, `first_choice` and `second_choice`, under `subtrials`.
+3. A **component** of a response is one element of that response, such as one click of several. A `response` event under `repeat` that has `response_structure: set` or `response_structure: sequence` is one response, and each repetition is one of its components. The response is one row of the Response table, and the clicks and key presses that form it are rows of the [Input table](/spec/trial/input.qmd). In the example, the clicks on the targets of `XCIT_MOT_02` are the components of one response.
+
+The section [Tasks, time bins, and multitasking](/spec/conventions/indexing.qmd#tasks-time-bins-and-multitasking) of the indexing conventions shows the rows of a trial in stages beside the rows of two tasks done in the same pass.
 
 ### Conditions written as text
 
-The control item `if`, a `repeat` with `until`, and the exit key `when` each contain a condition written as text, such as `choice is collect`. Such a condition consists of names whose value is true or false, such as a boolean parameter, and of comparisons of a name with one of its values (`<name> is <value>`), combined with `not`, `and`, `or`, and parentheses. The names in a condition, in the `depends_on` and `discloses` of an event, and in the `depends_on` of a value that a generator produces refer to a parameter, an event, a job's name, a value that a generator produces, or a name that the schema defines, such as `job` or `evaluation`. They may also refer to a value calibrated in an earlier block (`<block>.<name>`), and, in a generator, to one of the generator's inputs. The name `previous.<name>` refers to a value on the previous trial, and `history.<name>` to its values on every earlier trial of the block. Only a generator that applies across trials (see [Generators](#generators)) reads `previous.<name>` and `history.<name>`.
+The control item `if`, a `repeat` with `until`, and the exit key `when` each contain a condition written as text, such as `choice is collect`. Such a condition consists of names whose value is true or false, such as a boolean parameter, and of comparisons of a name with one of its values (`<name> is <value>`), combined with `not`, `and`, `or`, and parentheses. The names in a condition, in the `depends_on` and `discloses` of an event, and in the `depends_on` of a value that a generator produces refer to a parameter, an event, a value that a generator produces, or a name that the schema defines, such as `job` or `evaluation`. In a shared trial, the names `job`, `expectation`, and `evaluation` are written with the name of a task spec in front, such as `recall.evaluation`, because each task has its own. The names may also refer to a value calibrated in an earlier block (`<block>.<name>`), and, in a generator, to one of the generator's inputs. Three further names refer to the outputs of a generator (see [Generators](#generators)).
 
 ### Generators
 
 The top-level key `generators` describes how the values that vary within a trial or between trials are produced. The key `applies` of a generator has the value `within_trial` or `across_trials`, depending on whether the generator operates within a trial or across trials, and its key `produces` lists the values it produces. A block of trials lists the generators it uses in its own `generators` key.
 
-The key `chosen_by` of a produced value states how its values are chosen over the trials of a block: drawn anew on each trial (`independent_draws`), each on an exact number of trials (`exact_frequencies`), or from a list fixed in advance (`preset_list`). A value that adapts to the agent, such as `target_count` in the example, has no `chosen_by`. Its `depends_on` lists the earlier responses, or their evaluation, that it is computed from (`previous.evaluation`). A generator that interleaves the trials of several task specs in one block lists them under `selects_among`, and the block names all of them under `task_spec`.
+A block starts a new **run** of each generator it lists. An **output** is one call of a generator, which produces the generator's values for one pass. A block that lists a generator with `continues: true` continues the latest run of that generator, in the same run of the instrument, instead of starting a new one. For instance, a staircase can continue from a practice block into a test block. The key `generator_seed` of a generator contains the seed of each of its runs, where the instrument sets it. The [GeneratorOutput table](/spec/trial/generator-output.qmd) contains one row for each row of the Response table and each generator that produced values of that row. Each of its rows contains the place of the output in the run of the generator (`output_index`). The column `generator_seed` contains the seed of that run, whether the instrument sets the seed or the program derives it.
+
+Three names refer to the outputs of a generator. The name `previous.<name>` refers to a value at the previous output of the generator, `history.<name>` refers to its values at every earlier output, and `output_index` is the place of the current output, counted from 1. The three names count within one run of the generator, and only a generator that applies across trials reads them.
+
+The key `chosen_by` of a produced value states how its values are chosen over the trials of a run of the generator: drawn anew on each trial (`independent_draws`), each on an exact number of trials (`exact_frequencies`), from a list fixed in advance (`preset_list`), or by the agent (`chosen_by: agent`), such as the task that comes next. A value that adapts to the agent, such as `target_count` in the example, has no `chosen_by`. Its `depends_on` lists the earlier responses, or their evaluation, that it is computed from (`previous.evaluation`). A generator that interleaves the trials of several task specs in one block lists them under `selects_among`, and the block names all of them under `task_spec`.
 
 The script `check_instrument.py` (see [Validation of an instrument file](#validation-of-an-instrument-file)) checks, in a file with `task_specs`, that the names in a trial, a condition, or a generator refer to what [Conditions written as text](#conditions-written-as-text) lists. For `<block>.<name>`, it checks only that `<block>` is one of the file's blocks. It also checks that every parameter that a task spec declares with one value for each trial (`scope: trial`) is produced by one of the generators of the block that presents it, fixed by the block, or computed within the trial.
 
@@ -160,9 +213,9 @@ An instrument file may contain keys that BDM does not define. The name of such a
 
 The prefix is not required in two cases:
 
-- The keys of a mapping keyed by a name, such as `parameters`, `contrasts`, `task_specs`, the top-level `generators`, and a generator's `produces`, are names, and the keys under `fallback` and under a message's texts (`content`, see [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder)) are language tags.
+- The keys of a mapping keyed by a name, such as `parameters`, `contrasts`, the top-level `generators`, and a generator's `produces`, are names, and the keys under `fallback` and under a message's texts (`content`, see [Instructions](/spec/instructions.qmd#instructions-in-the-instruments-folder)) are language tags.
 - An event of a trial may contain any key written in lowercase. The script `check_instrument.py` reports a key that is neither one of the event's keys, nor a `custom_` key, nor a column of the Response, Stimulus, or Option table.
 
 ## Validation of an instrument file
 
-The instrument schema is published as a JSON Schema. An instrument file can be validated with any JSON Schema validator that reads YAML. A program that validates instrument files in production should use a specific version of the schema, such as `https://behaverse.org/schemas/instrument/versions/v26.1217/schema.json`. Some rules cannot be expressed in the JSON Schema, because they involve several parts of an instrument file, the name of the instrument file, or another schema. For example, every message shown on a screen must be listed under `instructions`, and `instrument_id` must equal the name of the instrument file without `.yaml`. The script [`check_instrument.py`](https://github.com/behaverse/schemas/blob/main/scripts/check_instrument.py), in the schemas repository, validates an instrument file against the schema and also checks these rules.
+The instrument schema is published as a JSON Schema. An instrument file can be validated with any JSON Schema validator that reads YAML. A program that validates instrument files in production should use a specific version of the schema, such as `https://behaverse.org/schemas/instrument/versions/v26.1217/schema.json`. Some rules cannot be expressed in the JSON Schema, because they involve several parts of an instrument file, the name of the instrument file, or another schema. For example, every message shown on a screen must be listed under `instructions`, and `instrument_id` must equal the name of the instrument file without `.yaml`. The script [`check_instrument.py`](https://github.com/behaverse/schemas/blob/main/scripts/check_instrument.py), in the schemas repository, validates an instrument file against the schema and also checks these rules. For a file written in a form of an earlier version of the schema, the script does not validate the file: it reports what replaces each earlier form that the file contains.
