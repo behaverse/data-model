@@ -124,7 +124,7 @@ The key `exit` lists the conditions that end a block of trials. The conditions a
 
 The main block of the example ends after 50 passes, or after 900 seconds if that comes first. A block of trials without `exit` ends after its last trial.
 
-A condition with `success_count`, `failure_count`, or `consecutive_failure_count` may also contain the name of a task spec (`task_spec`; see [Task specs](#task-specs)). The condition then counts the evaluations of that task only. The name is required in a block that presents a trial in which agents do several tasks, because each of those tasks has its own evaluation.
+A condition with `success_count`, `failure_count`, or `consecutive_failure_count` may also contain the name of a task spec (`task_spec`; see [Task specs](#task-specs)). The condition then counts the evaluations of that task only. The name is required in a block that presents a trial in which agents do several tasks, because each of those tasks has its own evaluation. A condition with `trial_count` or `completed_trial_count` may contain `task_spec` too, in a block that presents the trials of several task specs. The condition then counts the passes through the trial of that task spec only.
 
 ## Standalone and continued presentation
 
