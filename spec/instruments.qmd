@@ -179,7 +179,7 @@ A shared trial differs from a trial with one task in four ways:
 1. Each `response` event of a shared trial names, under `task_spec`, the task spec of the task that the response belongs to.
 2. The entry of a shared trial has the key `timebin_multitask_type`. Its value is `parallel` when at least two of the tasks overlap in time, and `serial` when none of them do. In the operation span the value is `parallel`, because the recall begins with the first letter and the later verifications are given before the response of the recall.
 3. A block presents a shared trial by naming it under `trial_template`, and no task spec names it.
-4. Each task of a shared trial has its own `job`, `expectation`, and `evaluation`, in its task spec. In the shared trial, a name that refers to one of the three is therefore written with the name of the task spec in front, such as `recall.evaluation` (see [Conditions written as text](#conditions-written-as-text)).
+4. Each task of a shared trial has its own `job`, `expectation`, and `evaluation`, in its task spec. In the shared trial, a name that refers to one of the three is therefore written with the name of the task spec in front, such as `recall.evaluation` (see [Conditions written as text](#conditions-written-as-text)). An instruction block before a block that presents a shared trial discloses the job of one task of the trial in the same form (`discloses: [recall.job]`); `job` alone stands there for the jobs of all the tasks of the trial.
 
 ### Rows, stages, and components of a response
 
