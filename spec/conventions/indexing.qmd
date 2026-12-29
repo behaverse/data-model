@@ -42,10 +42,6 @@ An agent will emit responses over the course of their participation in the study
 :::
 
 
-`timebin_index`
-: Refers to successive, mutually exclusive bins of time (time bins) within a specific agent's experience within a study.
-While timebin_index is often redundant with response_index, there are cases where they are not. For example, in some multitask settings an agent may emit two distinct responses (approximately) at the same time (or within the same "trial"); each of these responses would have its own index but because they occurred at the same time they would be associated to the same timebin_index value.
-
 `activity_index`
 : It is common for agents to engage in multiple sequential activities during a session (e.g., first complete a demographics questionnaire, then a cognitive test, then a debrief questionnaire). In such cases it is useful to index each activity to keep track of their order. activity_index indexes activities within session_index: the first activity an agent reaches in each session has `activity_index = 1`, and each activity reached after it takes the next number. The pair (`session_index`, `activity_index`) therefore orders all of an agent's activities, and the number of activities an agent did is the count of their activities over all sessions.
 
@@ -53,24 +49,80 @@ While timebin_index is often redundant with response_index, there are cases wher
 A restart after an interruption is a new run of the same activity: it keeps the activity's `activity_index`, and its `attempt` (in the agent's `studyflow_log.csv`) is one higher. A planned repetition, such as a pass of a loop in the study or the same task scheduled twice, is a new activity: it takes the next `activity_index`, and its `attempt` is 1. A restart happens within a session; an activity taken up again in a later session is a new activity of that session.
 :::
 
-The next group of indices are tied to specific activities and are thus nested within activities (and agents); `block_index` and `trial_index` count within a run of the activity (see `run_id`).
+The next group of indices are tied to specific activities and are thus nested within activities (and agents); `block_index`, `trial_index`, and `timebin_index` count within a run of the activity (see `run_id`).
 
 `block_index`
 : An activity may consist of several blocks, i.e., groups of trials or questions. In a cognitive test for example, an agent may be asked to complete 4 blocks of 50 "trials" where each block is separated by a short break. In a questionnaire, multiple questions may be displayed at once on the screen or page. block_index refers to such groups of responses. It counts, from 1, every block that starts in a run, of any `block_type` (instruction blocks included), in the order the blocks start; it starts again from 1 in each run, a restarted run included. A replayed block is a new block: it takes the next number and keeps its `block_name`.
 
 `task_index`
-: An activity may involve completing multiple tasks (for example, identifying shapes presented at the center of the screen and detect peripheral visual flashes). In such cases it is useful to have an index to refer to each of the tasks within an activity. Note that tasks may also be identified by their `job_description`.
+: An activity may involve completing multiple tasks (for example, identifying shapes presented at the center of the screen and detect peripheral visual flashes). In such cases it is useful to have an index to refer to each of the tasks within an activity. Note that tasks may also be identified by their `job_description`. The number of a task is the place of its entry in the list `task_specs` of the instrument file, counted from 1 (see [Instruments](/spec/instruments.qmd#task-specs)). A task keeps its number through the run, and the trials of the task have `task_index` 1 in a run with a single task.
 
 : :::{.callout-note appearance="simple"}
-Rows in which the agent reads messages (an instruction screen, a re-opening of the game rules, a hint) have `task_index` 0: they belong to none of the tasks. `task_index` 0 is an exception to BDM's 1-based indexing.
+Rows in which the agent reads messages (an instruction screen, a re-opening of the game rules, a hint) have `task_index` 0: they are trials of the *reading task*, which is the same in every instrument and has no entry in `task_specs`. `task_index` 0 is an exception to BDM's 1-based indexing.
 :::
 
 `trial_index`
 : We use the term trial to mean instances of a particular statistical experiment. trial_index are nested within task_index (and within the run).
-When multiple tasks are performed within a run, each task has its own trial counter. The rows in which the agent reads messages (`task_index` 0) have a counter of their own in every run, from one. timebin_index indicates which trials occurred at the same time.
+When multiple tasks are performed within a run, each task has its own trial counter. The rows in which the agent reads messages (`task_index` 0) have a counter of their own in every run, from one. timebin_index indicates which trials belong to the same time bin (see timebin_index below).
 The first trial of a task in a run has a trial_index of one; at the end of the run, the maximum value of trial_index reflects the total number of trials of that task in the run (i.e., trial_index is continuously incremented during a run and is not reset each time a new block starts). A restarted run counts its trials from one again.
+
+`timebin_index`
+: Numbers the time bins of a run. A time bin is the time of one *pass* through a trial of the instrument file: one presentation of the trial to the agent, from the first event of the trial to its last (see [Instruments](/spec/instruments.qmd#events-and-control-items-of-a-trial)). The time bins of a run are numbered from 1, in the order in which they begin. Rows of the Response table have the same timebin_index when they are trials done in the same pass. For example, in a dual N-back the auditory trial and the visual trial of one display are two rows with the same timebin_index, and each row has its own response_index. Two time bins can overlap in time, as when a probe is answered during a trial of tracking. A row of the reading task has a time bin of its own, unless the message was read during a trial that went on; the row then has the time bin of that trial. The section [Tasks, time bins, and multitasking](#tasks-time-bins-and-multitasking) below shows rows that have the same timebin_index.
 
 `stimulus_index`
 : In some cases it may be useful to have an index to refer to the stimuli (e.g., images or questions in a questionnaire) used within an activity. For example, a questionnaire may display a set of questions on the screen and agents may be allowed to answer those questions in any order. The order of the questions on the page could be encoded by the stimulus_index variable while the order of the responses given by the agent would be encoded in the response_index.
 
 The index variables presented above provide critical information to understand the temporal context of a specific observation. In addition, we also use index variables to refer to data stored in supplementary tables. For example, `response_option_index` is a reference to a particular entry in the Option table which describes the specific option an agent chose on a specific trial (see spec for more details.)
+
+## Tasks, time bins, and multitasking
+
+Each row of the [Response table](/spec/trial/response.qmd) is one trial of one task. A **task** is one thing the agent is asked to do, with what makes a response correct, and `task_index` is the number of the task. A **time bin** is the time of one pass through a trial of the instrument file, and `timebin_index` is the number of the time bin. An instrument requires *multitasking* when it asks for several tasks in one time bin or in one block. Four columns of the Response table contain the number of tasks that the instrument asks for, and whether those tasks overlap in time:
+
+| Column | Content |
+|---|---|
+| `timebin_task_count` | The number of tasks that the instrument asks for in the row's time bin. It is the number of different `task_index` values among the rows of the time bin, the reading task (`task_index` 0) excluded. |
+| `timebin_multitask_type` | `none` when the row's time bin has one task or none, `parallel` when it has several tasks and at least two of them overlap in time, and `serial` when it has several tasks and none of them overlap. |
+| `block_task_count` | The number of tasks that the instrument asks for in the row's block, the reading task excluded. |
+| `block_multitask_type` | The same three values as `timebin_multitask_type`, for the tasks of the row's block. |
+
+Two tasks overlap in time when a trial of one begins after a trial of the other has begun and before the response of that trial is given, or when the two trials begin together. In a dual N-back, for instance, the auditory trial and the visual trial of a display begin together, so the time bin and the block are both `parallel`. In task switching, each time bin has one task and the tasks alternate from one time bin to the next, so `timebin_multitask_type` is `none` and `block_multitask_type` is `serial`.
+
+### Several responses in one time bin
+
+A time bin in which the agent gives several responses does not always have several tasks. The number of tasks depends on how the responses are judged:
+
+- Responses that are judged each on its own are separate trials. Each is a row of the Response table, the rows have the same `timebin_index`, and rows with different values of `task_index` are trials of different tasks.
+- Responses that are judged together are the **stages** of one trial of one task. The trial is one row of the Response table, and each stage is a row of the [Subtrial table](/spec/trial/subtrial.qmd).
+
+The instrument file states which of the two applies (see [Instruments](/spec/instruments.qmd#rows-stages-and-components-of-a-response)). The following example shows the difference with two instruments that present the same display: an icon at the center of the screen, which the agent identifies, and an icon at the edge of the screen, which the agent locates. Both instruments are examples written for this page.
+
+The first instrument judges the two responses together, as one response to the display. It has one task. In a run without rows of the reading task, the ninth time bin is one row of the Response table:
+
+:::{.table-responsive}
+|response_id|timebin_index|task_index|trial_index|job_description|subtrial_count|timebin_task_count|timebin_multitask_type|
+|---|---|---|---|---|---|---|---|
+|9|9|1|9|identify-central-icon-and-locate-peripheral-icon|2|1|none|
+: The Response row of one time bin of the first instrument, with a selection of its columns (scroll horizontally to see all the columns)
+:::
+
+The two responses are the stages of that trial, and the Subtrial table has a row for each stage:
+
+:::{.table-responsive}
+|response_id|subtrial_index|task_index|job_type|job_description|
+|---|---|---|---|---|
+|9|1|1|identify|identify-central-icon|
+|9|2|1|locate|locate-peripheral-icon|
+: The Subtrial rows of the same trial, with a selection of their columns
+:::
+
+The second instrument judges each response on its own. It has two tasks. In a run without rows of the reading task, the ninth time bin is two rows of the Response table:
+
+:::{.table-responsive}
+|response_id|timebin_index|task_index|trial_index|job_description|subtrial_count|timebin_task_count|timebin_multitask_type|
+|---|---|---|---|---|---|---|---|
+|17|9|1|9|identify-central-icon|1|2|parallel|
+|18|9|2|9|locate-peripheral-icon|1|2|parallel|
+: The Response rows of one time bin of the second instrument, with a selection of their columns (scroll horizontally to see all the columns)
+:::
+
+The display and the two responses of the agent are the same in both instruments. `timebin_task_count` and `timebin_multitask_type` therefore do not say how many responses the agent gave in a time bin. In the first instrument, `subtrial_count` is the number of stages of the trial, and `job_type` and `job_description` in each row of the Subtrial table say what the agent was asked to do in that stage.
